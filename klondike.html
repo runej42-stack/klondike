@@ -1,0 +1,3504 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0d3b26">
+<meta name="author" content="Rune Johansen">
+<meta name="description" content="Klondike Kabal - utviklet av Rune Johansen">
+<title>Klondike Kabal — Rune Johansen</title>
+<style>
+/* ============================================================
+   KLONDIKE KABAL
+   Utviklet av Rune Johansen
+   ============================================================ */
+
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+
+:root{
+  --felt-a:#1b7a4b;
+  --felt-b:#0a3c25;
+  --accent:#e8c46a;
+  --accent-2:#b8912f;
+  --ink:#f4f1e8;
+  --panel:rgba(10,22,16,.86);
+  --panel-solid:#12241a;
+  --line:rgba(232,196,106,.28);
+  --paper-a:#ffffff; --paper-b:#fbf8f1; --paper-c:#f0ead9;
+  --red:#c3132b; --black:#16181d; --blue:#123f9e; --green:#0b7a3c;
+  --orange:#d2570b; --purple:#6b2fa8;
+  --cw:88px;
+  --ch:123px;
+  --cr:8px;
+  --wm:.22;
+  --anim:260ms;
+  --ease:cubic-bezier(.22,.72,.28,1);
+  --font-ui:"Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-card:"Georgia","Times New Roman",serif;
+  --font-suit:"Segoe UI Symbol","Apple Color Emoji","Noto Sans Symbols 2","DejaVu Sans",sans-serif;
+}
+
+html,body{height:100%;margin:0;padding:0;overflow:hidden}
+body{
+  font-family:var(--font-ui);
+  color:var(--ink);
+  background:#071a11;
+  user-select:none;-webkit-user-select:none;
+  display:flex;flex-direction:column;
+  touch-action:manipulation;
+}
+
+/* ---------- Bakgrunn / filt ---------- */
+#bg{position:fixed;inset:0;z-index:0;background:
+   radial-gradient(120% 90% at 50% 0%, var(--felt-a) 0%, var(--felt-b) 72%, var(--felt-c,#05150d) 100%);}
+#bg .tex{position:absolute;inset:0}
+#bg.pattern-felt .tex{opacity:.45;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='4'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E")}
+#bg.pattern-dots .tex{opacity:.20;
+  background-image:radial-gradient(rgba(255,255,255,.55) 1px, transparent 1.6px);background-size:22px 22px}
+#bg.pattern-grid .tex{opacity:.13;
+  background-image:linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px);
+  background-size:44px 44px}
+#bg.pattern-rays .tex{opacity:.13;
+  background:repeating-conic-gradient(from 0deg at 50% 40%, rgba(255,255,255,.6) 0deg 3deg, transparent 3deg 12deg)}
+#bg.pattern-damask .tex{opacity:.11;
+  background-image:radial-gradient(circle at 50% 50%, rgba(255,255,255,.9) 0 11%, transparent 12%),
+                   radial-gradient(circle at 0% 0%, rgba(255,255,255,.6) 0 7%, transparent 8%),
+                   radial-gradient(circle at 100% 100%, rgba(255,255,255,.6) 0 7%, transparent 8%);
+  background-size:70px 70px}
+#bg.pattern-none .tex{opacity:0}
+#bg .vig{position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(130% 100% at 50% 45%, transparent 40%, rgba(0,0,0,.55) 100%)}
+#bg.vig-off .vig{display:none}
+
+/* ---------- Topplinje ---------- */
+#top{
+  position:relative;z-index:5;display:flex;align-items:center;gap:10px;
+  padding:calc(6px + env(safe-area-inset-top)) 12px 6px;
+  background:linear-gradient(180deg,rgba(4,14,9,.92),rgba(4,14,9,.45) 70%,transparent);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);
+  flex:0 0 auto;
+}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.brand .mark{
+  width:34px;height:34px;flex:0 0 34px;border-radius:9px;display:grid;place-items:center;
+  background:linear-gradient(150deg,#f7e3ab,var(--accent) 40%,var(--accent-2));
+  color:#2a1c05;font-weight:800;font-size:14px;letter-spacing:.5px;
+  box-shadow:0 3px 10px rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.7);
+  font-family:var(--font-card);cursor:pointer
+}
+.brand .txt{line-height:1.08;min-width:0}
+.brand .t1{font-size:15px;font-weight:700;letter-spacing:.3px;white-space:nowrap}
+.brand .t2{font-size:10.5px;opacity:.72;white-space:nowrap;letter-spacing:.4px}
+
+#stats{display:flex;gap:6px;margin-left:6px}
+.stat{
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.10);
+  border-radius:9px;padding:4px 9px;min-width:62px;text-align:center;line-height:1.15
+}
+.stat .k{font-size:9px;text-transform:uppercase;letter-spacing:.8px;opacity:.62}
+.stat .v{font-size:14px;font-weight:700;font-variant-numeric:tabular-nums}
+.stat.hide{display:none}
+
+#tools{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:nowrap}
+.btn{
+  appearance:none;border:1px solid rgba(255,255,255,.14);
+  background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.04));
+  color:var(--ink);border-radius:10px;padding:7px 11px;font-size:12.5px;font-weight:600;
+  cursor:pointer;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+  transition:transform .12s var(--ease), background .18s, border-color .18s, opacity .18s;
+  font-family:inherit
+}
+.btn:hover{background:linear-gradient(180deg,rgba(255,255,255,.2),rgba(255,255,255,.07));border-color:var(--line)}
+.btn:active{transform:translateY(1px) scale(.98)}
+.btn:disabled{opacity:.32;cursor:default;transform:none}
+.btn.gold{background:linear-gradient(180deg,#f3dda2,var(--accent) 55%,var(--accent-2));color:#2a1c05;border-color:#8a6b1d;
+  box-shadow:0 3px 12px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.6)}
+.btn.gold:hover{filter:brightness(1.06)}
+.btn.icon{padding:7px 9px}
+.btn .ic{font-size:14px;line-height:1}
+
+/* ---------- Brett ---------- */
+#board{position:relative;z-index:2;flex:1 1 auto;width:100%;min-height:0;touch-action:none}
+
+.slot{
+  position:absolute;border-radius:var(--cr);
+  border:2px dashed rgba(255,255,255,.20);
+  background:rgba(0,0,0,.20);
+  box-shadow:inset 0 2px 14px rgba(0,0,0,.35);
+  display:grid;place-items:center;
+  transition:border-color .18s, background .18s, box-shadow .18s;
+}
+.slot .ghost{font-family:var(--font-suit);font-size:calc(var(--cw)*.40);opacity:.17;color:#fff;line-height:1}
+.slot.drop-ok{border-color:rgba(120,255,170,.9);background:rgba(80,220,140,.16);
+  box-shadow:0 0 0 2px rgba(120,255,170,.35), inset 0 0 22px rgba(120,255,170,.22)}
+.slot.hint-glow{animation:hintPulse 1s ease-in-out 3}
+@keyframes hintPulse{0%,100%{box-shadow:inset 0 2px 14px rgba(0,0,0,.35)}50%{box-shadow:0 0 0 3px var(--accent),0 0 26px rgba(232,196,106,.7)}}
+
+/* ---------- Kort ---------- */
+.card{
+  position:absolute;width:var(--cw);height:var(--ch);
+  perspective:900px;will-change:transform;
+  transition:left var(--anim) var(--ease), top var(--anim) var(--ease), transform var(--anim) var(--ease);
+  touch-action:none;
+  --sh:0 3px 6px rgba(0,0,0,.42);
+}
+/* VIKTIG: ingen filter/opacity på .inner — det ville tvinge 3D-laget flatt
+   og slå ut backface-visibility, slik at baksiden aldri vises. Skyggen
+   legges derfor på selve kortflatene med box-shadow. */
+.card .inner{
+  position:relative;width:100%;height:100%;
+  transform-style:preserve-3d;-webkit-transform-style:preserve-3d;
+  transition:transform calc(var(--anim)*1.25) var(--ease);
+  border-radius:var(--cr);
+}
+.card.down .inner{transform:rotateY(180deg)}
+.card .face{
+  position:absolute;inset:0;border-radius:var(--cr);
+  backface-visibility:hidden;-webkit-backface-visibility:hidden;
+  overflow:hidden;
+  outline:3px solid transparent;outline-offset:-2px;
+  /* Sikkerhetsnett: den bortvendte siden slaas helt av midt i vendingen,
+     slik at et kort aldri kan vise gjennom seg selv. Den synlige siden
+     staar alltid paa opacity 1 og beholder dermed full 3D-oppfoersel. */
+  transition:opacity 0s linear calc(var(--anim)*0.63);
+}
+.card.down .front{opacity:0}
+.card:not(.down) .back{opacity:0}
+.card.no-anim .face{transition-delay:0s}
+.card .front{
+  background:linear-gradient(158deg,var(--paper-a) 0%,var(--paper-b) 46%,var(--paper-c) 100%);
+  border:1px solid rgba(0,0,0,.30);
+  transform:rotateY(0deg);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.85), inset 0 -14px 26px rgba(0,0,0,.06), var(--sh,0 2px 5px rgba(0,0,0,.35));
+}
+.card .back{transform:rotateY(180deg);border:1px solid rgba(0,0,0,.42);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.16), var(--sh,0 2px 5px rgba(0,0,0,.35))}
+
+.card.drag{transition:none;z-index:9000;--sh:0 16px 24px rgba(0,0,0,.55)}
+.card.hint-card .face{animation:cardHint 1s ease-in-out 3}
+@keyframes cardHint{0%,100%{outline-color:transparent}50%{outline-color:var(--accent)}}
+.card.no-anim{transition:none}
+.card.no-anim .inner{transition:none}
+.card.bad .inner{animation:shake .4s}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(7px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}}
+.card.bad.down .inner{animation:none}
+
+/* Hint-sti: stiplet bue med pilspiss fra kortet til målet */
+#hintfx{position:absolute;inset:0;pointer-events:none;z-index:8000;overflow:visible;
+  opacity:1;transition:opacity .45s}
+#hintfx.fade{opacity:0}
+#hintfx .hp{fill:none;stroke:var(--accent);stroke-width:3.2;stroke-linecap:round;
+  stroke-dasharray:10 9;animation:dashmarch .6s linear infinite}
+#hintfx .hp-glow{fill:none;stroke:#000;stroke-opacity:.45;stroke-width:6;stroke-linecap:round;
+  stroke-dasharray:10 9;animation:dashmarch .6s linear infinite}
+#hintfx .hh{fill:var(--accent);stroke:rgba(0,0,0,.45);stroke-width:1.5;stroke-linejoin:round}
+#hintfx .hs{fill:none;stroke:var(--accent);stroke-width:2.6;opacity:.9}
+@keyframes dashmarch{to{stroke-dashoffset:-19}}
+
+/* Kortansikt: hjørner */
+.corner{position:absolute;display:flex;flex-direction:column;align-items:center;line-height:.92;font-family:var(--font-card);font-weight:700}
+.corner.tl{left:5.5%;top:3.4%}
+.corner.br{right:5.5%;bottom:3.4%;transform:rotate(180deg)}
+.corner .r{font-size:calc(var(--cw)*.235);letter-spacing:-.5px}
+.corner .s{font-size:calc(var(--cw)*.185);font-family:var(--font-suit)}
+.face-big .corner .r{font-size:calc(var(--cw)*.34)}
+.face-big .corner .s{font-size:calc(var(--cw)*.24)}
+.face-min .pips,.face-min .court,.face-min .ace .ring,.face-min .ace .ring2{display:none}
+.face-min .ace .glyph{font-size:calc(var(--cw)*.75)}
+.face-min .midsuit{position:absolute;inset:0;display:grid;place-items:center;
+  font-family:var(--font-suit);font-size:calc(var(--cw)*.66);opacity:.95}
+.midsuit{display:none}
+
+.red{color:var(--red)}
+.black{color:var(--black)}
+.blue{color:var(--blue)}
+.green{color:var(--green)}
+.orange{color:var(--orange)}
+.purple{color:var(--purple)}
+
+/* ---------- Nattmodus ---------- */
+html.night{
+  --paper-a:#d6d0c3; --paper-b:#cac3b5; --paper-c:#b9b1a1;
+  --red:#a81f31; --black:#191b21; --blue:#17376f; --green:#0b5c2e;
+  --orange:#9c4610; --purple:#4e2478;
+  --ink:#e0dbcf;
+}
+html.night .card .back::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:rgba(4,8,14,.34)
+}
+html.night .card .front{box-shadow:inset 0 0 0 1px rgba(255,255,255,.5), inset 0 -14px 26px rgba(0,0,0,.10), var(--sh,0 2px 5px rgba(0,0,0,.35))}
+html.night .slot{background:rgba(0,0,0,.34);border-color:rgba(255,255,255,.13)}
+html.night .court{background:linear-gradient(180deg,rgba(255,255,255,.72),rgba(250,246,236,.72))}
+html.night #foot{opacity:.55}
+html.night .brand .mark{filter:saturate(.8)}
+
+/* Pips */
+.pips{position:absolute;inset:11.5% 17% 11.5% 17%}
+.pip{position:absolute;transform:translate(-50%,-50%);font-family:var(--font-suit);
+     font-size:calc(var(--cw)*.24);line-height:1;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.pip.flip{transform:translate(-50%,-50%) rotate(180deg)}
+
+/* Ess */
+.ace{position:absolute;inset:0;display:grid;place-items:center}
+.ace .glyph{font-family:var(--font-suit);font-size:calc(var(--cw)*.60);line-height:1;
+  text-shadow:0 2px 3px rgba(0,0,0,.22)}
+.ace .ring{position:absolute;width:66%;height:47%;border-radius:50%;border:1px solid currentColor;opacity:.20}
+.ace .ring2{position:absolute;width:54%;height:38%;border-radius:50%;border:1px dashed currentColor;opacity:.15}
+
+/* Bildekort */
+.court{position:absolute;inset:9% 10.5%;border-radius:calc(var(--cr)*.7);
+  border:1px solid rgba(0,0,0,.22);overflow:hidden;
+  background:linear-gradient(180deg,rgba(255,255,255,.92),rgba(250,246,236,.92));
+  box-shadow:inset 0 0 0 2px rgba(255,255,255,.7), inset 0 0 18px rgba(0,0,0,.07)}
+.court .orn{position:absolute;inset:0;opacity:.26;
+  background-image:radial-gradient(circle at 50% 50%, currentColor 0 6%, transparent 7%),
+                   radial-gradient(circle at 0 0, currentColor 0 4%, transparent 5%),
+                   radial-gradient(circle at 100% 100%, currentColor 0 4%, transparent 5%);
+  background-size:calc(var(--cw)*.30) calc(var(--cw)*.30)}
+.court .half{position:absolute;left:0;right:0;height:50%;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:1px}
+.court .half.b{bottom:0;transform:rotate(180deg)}
+.court .half.t{top:0}
+.court .letter{font-family:var(--font-card);font-weight:700;font-size:calc(var(--cw)*.29);line-height:1;
+  text-shadow:0 1px 0 rgba(255,255,255,.9), 0 2px 4px rgba(0,0,0,.18)}
+.court .emb{font-family:var(--font-suit);font-size:calc(var(--cw)*.25);line-height:1}
+.court .divider{position:absolute;left:6%;right:6%;top:50%;height:1px;background:currentColor;opacity:.25}
+
+/* Vannmerke — alltid synlig, på hvert eneste kort */
+.wm{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;overflow:hidden}
+.wm span{
+  font-family:var(--font-card);font-weight:700;font-style:italic;
+  font-size:calc(var(--cw)*.132);letter-spacing:.4px;white-space:nowrap;
+  transform:rotate(-31deg);
+  opacity:var(--wm);
+}
+.front .wm span{color:#12325c;text-shadow:0 1px 0 rgba(255,255,255,.6)}
+.back  .wm span{color:#fff;opacity:calc(var(--wm) + .18);text-shadow:0 1px 2px rgba(0,0,0,.55)}
+.wm-foot{position:absolute;left:0;right:0;bottom:2.2%;text-align:center;pointer-events:none;
+  font-size:calc(var(--cw)*.070);letter-spacing:.7px;font-family:var(--font-ui);font-weight:600;
+  color:#12325c;opacity:calc(var(--wm)*.9)}
+.back .wm-foot{color:#fff;opacity:calc(var(--wm) + .20)}
+
+/* ---------- Kortbaksider ---------- */
+.back .pat{position:absolute;inset:0}
+.back .frame{position:absolute;inset:5%;border-radius:calc(var(--cr)*.6);
+  border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 0 0 3px rgba(0,0,0,.18)}
+.back .mono{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:44%;height:31%;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 30%, rgba(255,255,255,.95), rgba(255,255,255,.55) 45%, rgba(255,255,255,.18) 70%, transparent 72%);
+  box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.back .mono b{font-family:var(--font-card);font-size:calc(var(--cw)*.20);color:#1a1a22;letter-spacing:.5px}
+
+.bk-classic .pat{background:
+  repeating-linear-gradient(45deg, #a8172c 0 6px, #8e1023 6px 12px),
+  radial-gradient(circle at 50% 50%, #c93248, #7d0d1e)}
+.bk-classic .pat::after{content:"";position:absolute;inset:0;opacity:.35;
+  background-image:radial-gradient(circle at 50% 50%, rgba(255,255,255,.9) 0 9%, transparent 10%);background-size:18px 18px}
+
+.bk-nordic .pat{background:
+  radial-gradient(circle at 50% 50%, #2f6fd0, #10357a)}
+.bk-nordic .pat::after{content:"";position:absolute;inset:0;opacity:.30;
+  background-image:linear-gradient(45deg, rgba(255,255,255,.85) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.85) 75%),
+                   linear-gradient(45deg, rgba(255,255,255,.85) 25%, transparent 25%, transparent 75%, rgba(255,255,255,.85) 75%);
+  background-size:16px 16px;background-position:0 0, 8px 8px}
+
+.bk-emerald .pat{background:radial-gradient(circle at 50% 40%, #1e9b62, #084a2c)}
+.bk-emerald .pat::after{content:"";position:absolute;inset:0;opacity:.32;
+  background-image:repeating-linear-gradient(0deg, rgba(255,255,255,.7) 0 1px, transparent 1px 9px),
+                   repeating-linear-gradient(90deg, rgba(255,255,255,.7) 0 1px, transparent 1px 9px)}
+
+.bk-midnight .pat{background:radial-gradient(circle at 50% 30%, #2b3550, #090d18)}
+.bk-midnight .pat::after{content:"";position:absolute;inset:0;opacity:.5;
+  background-image:radial-gradient(rgba(255,255,255,.9) .8px, transparent 1.2px);background-size:11px 11px}
+
+.bk-deco .pat{background:linear-gradient(140deg,#2a2118,#4a3a22 50%,#1d1710)}
+.bk-deco .pat::after{content:"";position:absolute;inset:0;opacity:.55;
+  background-image:repeating-conic-gradient(from 0deg at 50% 50%, rgba(232,196,106,.75) 0deg 4deg, transparent 4deg 16deg)}
+
+.bk-carbon .pat{background:#171a1f}
+.bk-carbon .pat::after{content:"";position:absolute;inset:0;opacity:.7;
+  background-image:linear-gradient(27deg, #23272e 5px, transparent 5px),
+                   linear-gradient(207deg, #23272e 5px, transparent 5px),
+                   linear-gradient(27deg, #1b1e24 5px, transparent 5px),
+                   linear-gradient(207deg, #1b1e24 5px, transparent 5px);
+  background-size:10px 10px;background-position:0 0,5px 5px,0 0,5px 5px}
+
+.bk-rose .pat{background:radial-gradient(circle at 50% 40%,#e0719a,#7c1c46)}
+.bk-rose .pat::after{content:"";position:absolute;inset:0;opacity:.30;
+  background-image:radial-gradient(circle at 50% 50%, rgba(255,255,255,.95) 0 20%, transparent 21%);background-size:14px 14px}
+
+.bk-royal .pat{background:linear-gradient(160deg,#5b2a9b,#2b1152)}
+.bk-royal .pat::after{content:"";position:absolute;inset:0;opacity:.34;
+  background-image:radial-gradient(circle at 0 50%, rgba(255,255,255,.9) 0 6%, transparent 7%),
+                   radial-gradient(circle at 100% 50%, rgba(255,255,255,.9) 0 6%, transparent 7%),
+                   radial-gradient(circle at 50% 0, rgba(255,255,255,.9) 0 6%, transparent 7%),
+                   radial-gradient(circle at 50% 100%, rgba(255,255,255,.9) 0 6%, transparent 7%);
+  background-size:20px 20px}
+
+.bk-flag .pat{background:#ba0c2f}
+.bk-flag .pat::after{content:"";position:absolute;inset:0;
+  background:
+    linear-gradient(90deg, transparent 30%, #fff 30% 46%, transparent 46%),
+    linear-gradient(180deg, transparent 36%, #fff 36% 60%, transparent 60%)}
+.bk-flag .pat::before{content:"";position:absolute;inset:0;z-index:1;
+  background:
+    linear-gradient(90deg, transparent 34%, #00205b 34% 42%, transparent 42%),
+    linear-gradient(180deg, transparent 41%, #00205b 41% 55%, transparent 55%)}
+
+/* ---------- Bunntekst ---------- */
+#foot{
+  position:relative;z-index:5;flex:0 0 auto;text-align:center;
+  padding:3px 10px calc(4px + env(safe-area-inset-bottom));
+  font-size:11px;letter-spacing:.6px;opacity:.72;
+  background:linear-gradient(0deg,rgba(4,14,9,.75),transparent)
+}
+#foot b{color:var(--accent);font-weight:700}
+
+/* ---------- Melding / toast ---------- */
+#toast{
+  position:fixed;left:50%;bottom:calc(46px + env(safe-area-inset-bottom));transform:translate(-50%,14px);
+  z-index:60;background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:9px 16px;font-size:13px;font-weight:600;opacity:0;pointer-events:none;
+  transition:opacity .25s, transform .25s;backdrop-filter:blur(8px);max-width:86vw;text-align:center
+}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+
+/* ---------- Overlegg / modaler ---------- */
+.overlay{
+  position:fixed;inset:0;z-index:70;background:rgba(2,8,5,.62);
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+  display:flex;align-items:center;justify-content:center;padding:16px;
+  opacity:0;pointer-events:none;transition:opacity .22s
+}
+.overlay.on{opacity:1;pointer-events:auto}
+.modal{
+  width:min(720px,96vw);max-height:min(86vh,900px);overflow:auto;overscroll-behavior:contain;
+  background:linear-gradient(180deg,#16291e,#0d1c14);
+  border:1px solid var(--line);border-radius:18px;
+  box-shadow:0 30px 70px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.08);
+  transform:translateY(16px) scale(.97);transition:transform .26s var(--ease);
+  padding:0
+}
+.overlay.on .modal{transform:none}
+.modal header{
+  position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:10px;
+  padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.09);
+  background:linear-gradient(180deg,#1a3024,#142418)
+}
+.modal header h2{margin:0;font-size:17px;letter-spacing:.3px;flex:1}
+.modal .body{padding:16px}
+.modal .body h3{margin:18px 0 8px;font-size:14px;color:var(--accent);letter-spacing:.4px;
+  text-transform:uppercase}
+.modal .body h3:first-child{margin-top:0}
+.modal .body p{margin:0 0 10px;font-size:13.5px;line-height:1.62;opacity:.94}
+.modal .body ul{margin:0 0 12px;padding-left:20px;font-size:13.5px;line-height:1.62}
+.modal .body li{margin-bottom:5px}
+.modal .body kbd{
+  background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2);border-bottom-width:2px;
+  border-radius:5px;padding:1px 6px;font-size:11.5px;font-family:var(--font-ui);font-weight:700
+}
+.closeX{background:none;border:none;color:var(--ink);font-size:22px;cursor:pointer;
+  width:34px;height:34px;border-radius:9px;line-height:1}
+.closeX:hover{background:rgba(255,255,255,.12)}
+
+/* ---------- Innstillinger (fane-panel) ---------- */
+#settings .modal{width:min(680px,96vw)}
+.tabs{display:flex;gap:4px;padding:10px 12px 0;flex-wrap:wrap;
+  border-bottom:1px solid rgba(255,255,255,.09);
+  background:linear-gradient(180deg,#142418,#11201700)}
+.tab{
+  border:1px solid transparent;background:rgba(255,255,255,.05);color:var(--ink);
+  padding:8px 13px;border-radius:10px 10px 0 0;font-size:12.5px;font-weight:600;cursor:pointer;
+  font-family:inherit;opacity:.72;display:flex;align-items:center;gap:6px
+}
+.tab:hover{opacity:1;background:rgba(255,255,255,.1)}
+.tab.on{opacity:1;background:linear-gradient(180deg,rgba(232,196,106,.22),rgba(232,196,106,.06));
+  border-color:var(--line);border-bottom-color:transparent;color:#fff}
+.pane{display:none;padding:14px 16px 4px}
+.pane.on{display:block}
+
+.row{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.06)}
+.row:last-child{border-bottom:none}
+.row .lab{flex:1;min-width:0}
+.row .lab b{display:block;font-size:13.5px;font-weight:600}
+.row .lab i{display:block;font-size:11.5px;opacity:.6;font-style:normal;margin-top:2px;line-height:1.4}
+.row .ctl{flex:0 0 auto;display:flex;align-items:center;gap:8px}
+
+select,input[type=text],input[type=number]{
+  background:rgba(255,255,255,.09);color:var(--ink);border:1px solid rgba(255,255,255,.16);
+  border-radius:9px;padding:7px 10px;font-size:13px;font-family:inherit;min-width:130px
+}
+select:focus,input:focus{outline:2px solid var(--line);outline-offset:1px}
+select option{background:#12241a;color:#f4f1e8}
+input[type=color]{width:44px;height:32px;padding:2px;border-radius:8px;border:1px solid rgba(255,255,255,.2);
+  background:rgba(255,255,255,.08);cursor:pointer}
+input[type=range]{width:150px;accent-color:var(--accent);cursor:pointer}
+.val{font-size:12px;opacity:.75;min-width:46px;text-align:right;font-variant-numeric:tabular-nums}
+
+.sw{position:relative;width:48px;height:27px;flex:0 0 48px;cursor:pointer}
+.sw input{opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.sw .track{position:absolute;inset:0;border-radius:20px;background:rgba(255,255,255,.16);
+  transition:background .2s;pointer-events:none;border:1px solid rgba(255,255,255,.12)}
+.sw .knob{position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;
+  background:#fff;transition:transform .2s var(--ease);pointer-events:none;
+  box-shadow:0 2px 5px rgba(0,0,0,.4)}
+.sw input:checked ~ .track{background:linear-gradient(90deg,var(--accent-2),var(--accent))}
+.sw input:checked ~ .knob{transform:translateX(21px)}
+
+.swatches{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin:8px 0 4px}
+.swatch{border-radius:11px;height:52px;cursor:pointer;border:2px solid rgba(255,255,255,.14);
+  position:relative;overflow:hidden;transition:transform .14s var(--ease),border-color .18s}
+.swatch:hover{transform:translateY(-2px)}
+.swatch.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(232,196,106,.35)}
+.swatch span{position:absolute;left:0;right:0;bottom:0;font-size:9.5px;text-align:center;
+  background:rgba(0,0,0,.5);padding:2px 1px;letter-spacing:.3px}
+
+.backs{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));gap:9px;margin:8px 0 4px}
+.bkopt{aspect-ratio:.71;border-radius:8px;cursor:pointer;position:relative;overflow:hidden;
+  border:2px solid rgba(255,255,255,.14);transition:transform .14s var(--ease),border-color .18s}
+.bkopt:hover{transform:translateY(-2px)}
+.bkopt.on{border-color:var(--accent);box-shadow:0 0 0 2px rgba(232,196,106,.35)}
+.bkopt .face{position:absolute;inset:0;transform:none!important;border:none}
+.bkopt .wm span{font-size:8px}
+
+.modal footer{display:flex;gap:8px;padding:12px 16px calc(14px + env(safe-area-inset-bottom));
+  border-top:1px solid rgba(255,255,255,.09);position:sticky;bottom:0;
+  background:linear-gradient(0deg,#0d1c14,rgba(13,28,20,.85));flex-wrap:wrap}
+.modal footer .sp{flex:1}
+
+/* ---------- Seiersskjerm ---------- */
+#winbox .modal,#deadbox .modal{width:min(520px,94vw);text-align:center}
+#winbox .trophy{font-size:64px;line-height:1;margin:6px 0 2px;
+  filter:drop-shadow(0 6px 14px rgba(232,196,106,.5))}
+#winbox h2{font-size:26px;margin:6px 0 4px;
+  background:linear-gradient(90deg,#fff3d0,var(--accent),#fff3d0);-webkit-background-clip:text;background-clip:text;color:transparent}
+#winbox .sub{opacity:.8;font-size:13.5px;margin-bottom:14px}
+#deadbox .warn{font-size:54px;line-height:1;margin:4px 0 2px;
+  filter:drop-shadow(0 6px 14px rgba(226,140,60,.45))}
+#deadbox h2{font-size:23px;margin:8px 0 6px;color:#f0c98a}
+#deadbox .sub{font-size:14px;line-height:1.6;opacity:.94;margin:0 auto 10px;max-width:40ch}
+#deadbox .tip{font-size:12.5px;opacity:.68;line-height:1.55;margin:0 auto;max-width:40ch}
+#deadbox .modal{border-color:rgba(226,160,90,.34)}
+.wstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.wstats div{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
+  border-radius:11px;padding:9px 4px}
+.wstats .k{font-size:9.5px;text-transform:uppercase;letter-spacing:.8px;opacity:.62}
+.wstats .v{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+
+#fireworks{position:fixed;inset:0;z-index:65;pointer-events:none}
+
+/* ---------- Om-siden ---------- */
+.about-hero{
+  display:flex;gap:16px;align-items:center;padding:16px;border-radius:14px;
+  background:linear-gradient(135deg,rgba(232,196,106,.16),rgba(232,196,106,.03));
+  border:1px solid var(--line);margin-bottom:14px
+}
+.about-hero .av{
+  width:76px;height:76px;flex:0 0 76px;border-radius:18px;display:grid;place-items:center;
+  background:linear-gradient(150deg,#f7e3ab,var(--accent) 45%,var(--accent-2));
+  color:#2a1c05;font-family:var(--font-card);font-weight:800;font-size:27px;
+  box-shadow:0 6px 18px rgba(0,0,0,.45), inset 0 2px 0 rgba(255,255,255,.7)
+}
+.about-hero h3{margin:0 0 4px!important;font-size:19px!important;color:#fff!important;text-transform:none!important}
+.about-hero .role{font-size:12.5px;color:var(--accent);letter-spacing:.5px;font-weight:600}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+.badge{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);
+  border-radius:20px;padding:5px 11px;font-size:11.5px;font-weight:600}
+.quote{border-left:3px solid var(--accent);padding:8px 0 8px 14px;margin:14px 0;
+  font-style:italic;opacity:.9;font-size:13.5px;line-height:1.6}
+
+/* ---------- Mobil ---------- */
+@media (max-width:820px){
+  .brand .txt{display:none}
+  #stats{margin-left:2px;gap:4px}
+  .stat{min-width:52px;padding:3px 7px}
+  .stat .v{font-size:12.5px}
+  .btn .lb{display:none}
+  .btn{padding:8px 10px}
+  #top{gap:6px;padding-left:8px;padding-right:8px}
+  #tools{gap:4px}
+  #foot{font-size:10px}
+  .row{flex-wrap:wrap}
+  input[type=range]{width:120px}
+}
+@media (max-width:560px){
+  #stats{flex-shrink:1;min-width:0;overflow:hidden}
+  .stat{min-width:0;padding:3px 6px}
+  .stat .k{display:none}
+  .stat .v{font-size:13px}
+  #bRedo,#bAbout,#bFull{display:none}
+  .btn{padding:8px 9px}
+  /* skulle knappene likevel bli for mange, kan raden skyves i stedet for å kuttes */
+  #tools{gap:3px;min-width:0;overflow-x:auto;scrollbar-width:none;-ms-overflow-style:none}
+  #tools::-webkit-scrollbar{display:none}
+  #tools .btn{flex:0 0 auto}
+}
+@media (max-width:430px){
+  .stat:nth-child(3){display:none}
+  .modal .body{padding:13px}
+  .wstats .v{font-size:16px}
+}
+@media (display-mode:standalone){#foot{padding-bottom:calc(8px + env(safe-area-inset-bottom))}}
+
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="bg" class="pattern-felt"><div class="tex"></div><div class="vig"></div></div>
+
+<!-- ======================= TOPPLINJE ======================= -->
+<header id="top">
+  <div class="brand">
+    <div class="mark" id="brandMark" title="Rune Johansen">RJ</div>
+    <div class="txt">
+      <div class="t1" data-i18n="app.title">Klondike Kabal</div>
+      <div class="t2"><span data-i18n="app.by">Utviklet av</span> <b>Rune Johansen</b></div>
+    </div>
+  </div>
+
+  <div id="stats">
+    <div class="stat" id="statTime"><div class="k" data-i18n="stat.time">Tid</div><div class="v" id="vTime">0:00</div></div>
+    <div class="stat" id="statMoves"><div class="k" data-i18n="stat.moves">Trekk</div><div class="v" id="vMoves">0</div></div>
+    <div class="stat" id="statScore"><div class="k" data-i18n="stat.score">Poeng</div><div class="v" id="vScore">0</div></div>
+  </div>
+
+  <div id="tools">
+    <button class="btn icon" id="bUndo" title="Angre"><span class="ic">&#8630;</span><span class="lb" data-i18n="btn.undo">Angre</span></button>
+    <button class="btn icon" id="bRedo" title="Gjenta"><span class="ic">&#8631;</span><span class="lb" data-i18n="btn.redo">Gjenta</span></button>
+    <button class="btn icon" id="bHint" title="Hint"><span class="ic">&#128161;</span><span class="lb" data-i18n="btn.hint">Hint</span></button>
+    <button class="btn icon" id="bAuto" title="Fullfør"><span class="ic">&#9889;</span><span class="lb" data-i18n="btn.auto">Fullfør</span></button>
+    <button class="btn gold" id="bNew"><span class="ic">&#127183;</span><span class="lb" data-i18n="btn.new">Nytt spill</span></button>
+    <button class="btn icon hidden" id="bInstall"><span class="ic">&#8681;</span><span class="lb" data-i18n="btn.install">Installer</span></button>
+    <button class="btn icon" id="bSet" title="Innstillinger"><span class="ic">&#9881;</span></button>
+    <button class="btn icon" id="bInfo" title="Hjelp"><span class="ic">&#63;</span></button>
+    <button class="btn icon" id="bAbout" title="Om spillet"><span class="ic">&#9733;</span></button>
+    <button class="btn icon" id="bFull" title="Fullskjerm"><span class="ic">&#9974;</span></button>
+  </div>
+</header>
+
+<!-- ======================= SPILLEBRETT ======================= -->
+<main id="board"></main>
+
+<footer id="foot">
+  <span data-i18n="foot.dev">Klondike Kabal — utviklet av</span> <b>Rune Johansen</b>
+  <span data-i18n="foot.tag">&nbsp;•&nbsp; Norsk håndverk i hvert kort</span>
+</footer>
+
+<div id="toast"></div>
+<canvas id="fireworks" class="hidden"></canvas>
+
+<!-- ======================= INNSTILLINGER ======================= -->
+<div class="overlay" id="settings">
+  <div class="modal" role="dialog" aria-modal="true">
+    <header>
+      <span style="font-size:18px">&#9881;</span>
+      <h2 data-i18n="set.title">Innstillinger</h2>
+      <button class="closeX" data-close>&times;</button>
+    </header>
+
+    <div class="tabs">
+      <button class="tab on" data-tab="tTable"><span>&#127920;</span><span data-i18n="tab.table">Bord</span></button>
+      <button class="tab" data-tab="tCards"><span>&#127183;</span><span data-i18n="tab.cards">Kort</span></button>
+      <button class="tab" data-tab="tPlay"><span>&#9827;</span><span data-i18n="tab.play">Spill</span></button>
+      <button class="tab" data-tab="tAudio"><span>&#9835;</span><span data-i18n="tab.audio">Lyd</span></button>
+      <button class="tab" data-tab="tSys"><span>&#127760;</span><span data-i18n="tab.system">System</span></button>
+    </div>
+
+    <!-- ---- BORD ---- -->
+    <div class="pane on" id="tTable">
+      <h3 data-i18n="set.themes">Ferdige temaer</h3>
+      <div class="swatches" id="themeList"></div>
+
+      <div class="row">
+        <div class="lab"><b data-i18n="set.c1">Bakgrunnsfarge (topp)</b><i data-i18n="set.c1d">Lys tone øverst på filten</i></div>
+        <div class="ctl"><input type="color" id="cFeltA"></div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.c2">Bakgrunnsfarge (bunn)</b><i data-i18n="set.c2d">Mørk tone i kantene</i></div>
+        <div class="ctl"><input type="color" id="cFeltB"></div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.accent">Aksentfarge</b><i data-i18n="set.accentd">Gull-detaljer, knapper og rammer</i></div>
+        <div class="ctl"><input type="color" id="cAccent"></div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.night">Nattmodus</b><i data-i18n="set.nightd">Dempet bord og kort for mørke omgivelser</i></div>
+        <div class="ctl">
+          <select id="selNight">
+            <option value="auto" data-i18n="night.auto">Følg systemet</option>
+            <option value="on" data-i18n="night.on">Alltid på</option>
+            <option value="off" data-i18n="night.off">Av</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.pattern">Bordmønster</b><i data-i18n="set.patternd">Tekstur oppå bakgrunnsfargen</i></div>
+        <div class="ctl">
+          <select id="selPattern">
+            <option value="felt" data-i18n="pat.felt">Filt</option>
+            <option value="dots" data-i18n="pat.dots">Prikker</option>
+            <option value="grid" data-i18n="pat.grid">Rutenett</option>
+            <option value="rays" data-i18n="pat.rays">Stråler</option>
+            <option value="damask" data-i18n="pat.damask">Damask</option>
+            <option value="none" data-i18n="pat.none">Ingen</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.vignette">Vignett</b><i data-i18n="set.vignetted">Mørke hjørner gir dybde</i></div>
+        <div class="ctl"><label class="sw"><input type="checkbox" id="swVig"><span class="track"></span><span class="knob"></span></label></div>
+      </div>
+    </div>
+
+    <!-- ---- KORT ---- -->
+    <div class="pane" id="tCards">
+      <h3 data-i18n="set.backs">Kortbakside</h3>
+      <div class="backs" id="backList"></div>
+
+      <div class="row">
+        <div class="lab"><b data-i18n="set.facestyle">Kortstil (forside)</b><i data-i18n="set.facestyled">Klassisk, store tall eller minimalistisk</i></div>
+        <div class="ctl">
+          <select id="selFace">
+            <option value="classic" data-i18n="face.classic">Klassisk</option>
+            <option value="big" data-i18n="face.big">Store indekser</option>
+            <option value="min" data-i18n="face.min">Minimalistisk</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.colors">Fargesett for sorter</b><i data-i18n="set.colorsd">To- eller firefarget kortstokk</i></div>
+        <div class="ctl">
+          <select id="selSuitColor">
+            <option value="two" data-i18n="col.two">To farger (rød/svart)</option>
+            <option value="four" data-i18n="col.four">Fire farger</option>
+            <option value="high" data-i18n="col.high">Høy kontrast</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.size">Kortstørrelse</b><i data-i18n="set.sized">Skalerer hele brettet</i></div>
+        <div class="ctl"><input type="range" id="rgSize" min="70" max="130" step="1"><span class="val" id="vSize">100%</span></div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.round">Avrunding</b><i data-i18n="set.roundd">Hjørneradius på kortene</i></div>
+        <div class="ctl"><input type="range" id="rgRound" min="0" max="18" step="1"><span class="val" id="vRound">8</span></div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.wm">Vannmerke — Rune Johansen</b><i data-i18n="set.wmd">Synlig på alle kort. Her justerer du styrken.</i></div>
+        <div class="ctl"><input type="range" id="rgWm" min="10" max="60" step="1"><span class="val" id="vWm">22%</span></div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.wmfoot">Signatur nederst på kortet</b><i data-i18n="set.wmfootd">Ekstra liten signaturlinje i tillegg til vannmerket</i></div>
+        <div class="ctl"><label class="sw"><input type="checkbox" id="swWmFoot"><span class="track"></span><span class="knob"></span></label></div>
+      </div>
+    </div>
+
+    <!-- ---- SPILL ---- -->
+    <div class="pane" id="tPlay">
+      <div class="row">
+        <div class="lab"><b data-i18n="set.draw">Kort per trekk fra bunken</b><i data-i18n="set.drawd">Ett kort er lettere, tre er klassisk</i></div>
+        <div class="ctl">
+          <select id="selDraw">
+            <option value="1" data-i18n="draw.1">Trekk 1 kort</option>
+            <option value="3" data-i18n="draw.3">Trekk 3 kort</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.redeals">Antall omganger i bunken</b><i data-i18n="set.redealsd">Hvor mange ganger bunken kan gjenbrukes</i></div>
+        <div class="ctl">
+          <select id="selRedeals">
+            <option value="-1" data-i18n="rd.inf">Ubegrenset</option>
+            <option value="0" data-i18n="rd.0">Ingen</option>
+            <option value="1">1</option><option value="2">2</option><option value="3">3</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.scoring">Poengsystem</b><i data-i18n="set.scoringd">Standard, Vegas eller uten poeng</i></div>
+        <div class="ctl">
+          <select id="selScoring">
+            <option value="standard" data-i18n="sc.std">Standard</option>
+            <option value="vegas" data-i18n="sc.vegas">Vegas</option>
+            <option value="none" data-i18n="sc.none">Ingen poeng</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.winnable">Bare vinnbare kabaler</b><i data-i18n="set.winnabled">Spillet leter etter en utdeling som kan løses</i></div>
+        <div class="ctl"><label class="sw"><input type="checkbox" id="swWinnable"><span class="track"></span><span class="knob"></span></label></div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.click">Ett klikk flytter kortet</b><i data-i18n="set.clickd">Trykk på et kort for å sende det til beste plass</i></div>
+        <div class="ctl"><label class="sw"><input type="checkbox" id="swClick"><span class="track"></span><span class="knob"></span></label></div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.autofound">Send ess automatisk opp</b><i data-i18n="set.autofoundd">Ess og toere flyr rett til grunnbunkene</i></div>
+        <div class="ctl"><label class="sw"><input type="checkbox" id="swAutoFound"><span class="track"></span><span class="knob"></span></label></div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.autoflip">Snu kort automatisk</b><i data-i18n="set.autoflipd">Nederste kort i en kolonne snus av seg selv</i></div>
+        <div class="ctl"><label class="sw"><input type="checkbox" id="swAutoFlip"><span class="track"></span><span class="knob"></span></label></div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.lefty">Venstrehendt oppsett</b><i data-i18n="set.leftyd">Bunken flyttes til høyre side</i></div>
+        <div class="ctl"><label class="sw"><input type="checkbox" id="swLefty"><span class="track"></span><span class="knob"></span></label></div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.timer">Vis tid og trekk</b><i data-i18n="set.timerd">Skjul statistikken for en roligere økt</i></div>
+        <div class="ctl"><label class="sw"><input type="checkbox" id="swTimer"><span class="track"></span><span class="knob"></span></label></div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.anim">Animasjonsfart</b><i data-i18n="set.animd">Lavere verdi gir raskere kort</i></div>
+        <div class="ctl"><input type="range" id="rgAnim" min="0" max="500" step="20"><span class="val" id="vAnim">260</span></div>
+      </div>
+    </div>
+
+    <!-- ---- LYD ---- -->
+    <div class="pane" id="tAudio">
+      <h3 data-i18n="set.sfxhead">Lydeffekter</h3>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.sound">Lydeffekter</b><i data-i18n="set.soundd">Korte, syntetiske lyder — ingen nedlasting</i></div>
+        <div class="ctl"><label class="sw"><input type="checkbox" id="swSound"><span class="track"></span><span class="knob"></span></label></div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.vol">Lydstyrke</b><i data-i18n="set.vold">Gjelder alle lyder i spillet</i></div>
+        <div class="ctl"><input type="range" id="rgVol" min="0" max="100" step="1"><span class="val" id="vVol">40%</span></div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.sfxtheme">Lydtema for effekter</b><i data-i18n="set.sfxthemed">Varm, klar eller dempet karakter</i></div>
+        <div class="ctl">
+          <select id="selSfx">
+            <option value="warm" data-i18n="sfx.warm">Varm</option>
+            <option value="crisp" data-i18n="sfx.crisp">Klar</option>
+            <option value="soft" data-i18n="sfx.soft">Dempet</option>
+          </select>
+        </div>
+      </div>
+      <h3 data-i18n="set.mushead">Bakgrunnsmusikk</h3>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.music">Spill musikk</b><i data-i18n="set.musicd">Rolig musikk laget i nettleseren — ingen lydfiler</i></div>
+        <div class="ctl"><label class="sw"><input type="checkbox" id="swMusic"><span class="track"></span><span class="knob"></span></label></div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.track">Melodi</b><i data-i18n="set.trackd">Fem stykker å velge mellom</i></div>
+        <div class="ctl">
+          <select id="selTrack">
+            <option value="lounge" data-i18n="trk.lounge">Kaffebar (jazz)</option>
+            <option value="nordisk" data-i18n="trk.nordisk">Nordisk ro</option>
+            <option value="vals" data-i18n="trk.vals">Kabalvals</option>
+            <option value="spilledaase" data-i18n="trk.spilledaase">Spilledåse</option>
+            <option value="lofi" data-i18n="trk.lofi">Lo-fi kveld</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.musicvol">Musikkvolum</b><i data-i18n="set.musicvold">Uavhengig av lydeffektene</i></div>
+        <div class="ctl"><input type="range" id="rgMusicVol" min="0" max="100" step="1"><span class="val" id="vMusicVol">28%</span></div>
+      </div>
+      <h3 data-i18n="set.feelhead">Følelse</h3>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.haptic">Vibrasjon på mobil</b><i data-i18n="set.hapticd">Liten dult når et kort lander</i></div>
+        <div class="ctl"><label class="sw"><input type="checkbox" id="swHaptic"><span class="track"></span><span class="knob"></span></label></div>
+      </div>
+    </div>
+
+    <!-- ---- SYSTEM ---- -->
+    <div class="pane" id="tSys">
+      <div class="row">
+        <div class="lab"><b data-i18n="set.lang">Språk / Language</b><i data-i18n="set.langd">Bytt språk uten å miste spillet</i></div>
+        <div class="ctl">
+          <select id="selLang">
+            <option value="nb">Norsk (bokmål)</option>
+            <option value="en">English</option>
+            <option value="de">Deutsch</option>
+          </select>
+        </div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.save">Husk spillet</b><i data-i18n="set.saved">Fortsett der du slapp neste gang du åpner filen</i></div>
+        <div class="ctl"><label class="sw"><input type="checkbox" id="swSave"><span class="track"></span><span class="knob"></span></label></div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.confirm">Spør før nytt spill</b><i data-i18n="set.confirmd">Unngå å miste en økt ved et uhell</i></div>
+        <div class="ctl"><label class="sw"><input type="checkbox" id="swConfirm"><span class="track"></span><span class="knob"></span></label></div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.install">Installer som app</b><i data-i18n="set.installd">Eget ikon på startskjermen, fullskjerm og uten nett</i></div>
+        <div class="ctl"><button class="btn" id="bInstall2" data-i18n="btn.install">Installer</button></div>
+      </div>
+      <h3 data-i18n="set.stats">Statistikk</h3>
+      <div class="wstats" id="lifeStats">
+        <div><div class="k" data-i18n="st.played">Spilt</div><div class="v" id="sPlayed">0</div></div>
+        <div><div class="k" data-i18n="st.won">Vunnet</div><div class="v" id="sWon">0</div></div>
+        <div><div class="k" data-i18n="st.best">Beste tid</div><div class="v" id="sBest">—</div></div>
+      </div>
+      <div class="row">
+        <div class="lab"><b data-i18n="set.reset">Nullstill alt</b><i data-i18n="set.resetd">Tilbakestiller innstillinger og statistikk</i></div>
+        <div class="ctl"><button class="btn" id="bResetAll" data-i18n="btn.reset">Nullstill</button></div>
+      </div>
+    </div>
+
+    <footer>
+      <button class="btn" id="bDefaults" data-i18n="btn.defaults">Standardoppsett</button>
+      <div class="sp"></div>
+      <button class="btn gold" data-close data-i18n="btn.done">Ferdig</button>
+    </footer>
+  </div>
+</div>
+
+<!-- ======================= HJELP ======================= -->
+<div class="overlay" id="help">
+  <div class="modal" role="dialog" aria-modal="true">
+    <header><span style="font-size:18px">&#63;</span><h2 data-i18n="help.title">Slik spiller du</h2>
+      <button class="closeX" data-close>&times;</button></header>
+    <div class="body" id="helpBody"></div>
+    <footer><div class="sp"></div><button class="btn gold" data-close data-i18n="btn.close">Lukk</button></footer>
+  </div>
+</div>
+
+<!-- ======================= OM ======================= -->
+<div class="overlay" id="about">
+  <div class="modal" role="dialog" aria-modal="true">
+    <header><span style="font-size:18px">&#9733;</span><h2 data-i18n="about.title">Om spillet</h2>
+      <button class="closeX" data-close>&times;</button></header>
+    <div class="body" id="aboutBody"></div>
+    <footer><div class="sp"></div><button class="btn gold" data-close data-i18n="btn.close">Lukk</button></footer>
+  </div>
+</div>
+
+<!-- ======================= INGEN FLERE TREKK ======================= -->
+<div class="overlay" id="deadbox">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="body">
+      <div class="warn">&#9888;</div>
+      <h2 data-i18n="dead.title">Ingen flere trekk</h2>
+      <div class="sub" id="deadSub"></div>
+      <div class="tip" id="deadTip"></div>
+    </div>
+    <footer>
+      <button class="btn" data-close data-i18n="btn.close">Lukk</button>
+      <div class="sp"></div>
+      <button class="btn" id="bDeadUndo" data-i18n="btn.undo">Angre</button>
+      <button class="btn gold" id="bDeadNew" data-i18n="btn.new">Nytt spill</button>
+    </footer>
+  </div>
+</div>
+
+<!-- ======================= SEIER ======================= -->
+<div class="overlay" id="winbox">
+  <div class="modal" role="dialog" aria-modal="true">
+    <div class="body">
+      <div class="trophy">&#127942;</div>
+      <h2 data-i18n="win.title">Kabalen gikk opp!</h2>
+      <div class="sub" id="winSub"></div>
+      <div class="wstats">
+        <div><div class="k" data-i18n="stat.time">Tid</div><div class="v" id="wTime">0:00</div></div>
+        <div><div class="k" data-i18n="stat.moves">Trekk</div><div class="v" id="wMoves">0</div></div>
+        <div><div class="k" data-i18n="stat.score">Poeng</div><div class="v" id="wScore">0</div></div>
+      </div>
+      <div style="font-size:12px;opacity:.7;margin-top:6px" data-i18n="win.credit">Klondike Kabal — utviklet av Rune Johansen</div>
+    </div>
+    <footer>
+      <button class="btn" data-close data-i18n="btn.close">Lukk</button>
+      <div class="sp"></div>
+      <button class="btn gold" id="bWinNew" data-i18n="btn.new">Nytt spill</button>
+    </footer>
+  </div>
+</div>
+<script>
+/* =====================================================================
+   KLONDIKE KABAL  ·  én enkelt HTML-fil, ingen avhengigheter
+   Utviklet av Rune Johansen
+   ===================================================================== */
+(function(){
+"use strict";
+
+const DEV = "Rune Johansen";
+
+/* =====================================================================
+   1. SPRÅK
+   ===================================================================== */
+const I18N = {
+nb:{
+ "app.title":"Klondike Kabal","app.by":"Utviklet av",
+ "stat.time":"Tid","stat.moves":"Trekk","stat.score":"Poeng",
+ "btn.undo":"Angre","btn.redo":"Gjenta","btn.hint":"Hint","btn.auto":"Fullfør","btn.new":"Nytt spill",
+ "btn.full":"Fullskjerm","btn.close":"Lukk","btn.done":"Ferdig","btn.reset":"Nullstill","btn.defaults":"Standardoppsett",
+ "foot.dev":"Klondike Kabal — utviklet av","foot.tag":" • Norsk håndverk i hvert kort",
+ "set.title":"Innstillinger",
+ "tab.table":"Bord","tab.cards":"Kort","tab.play":"Spill","tab.system":"System",
+ "set.themes":"Ferdige temaer","set.backs":"Kortbakside",
+ "set.c1":"Bakgrunnsfarge (topp)","set.c1d":"Lys tone øverst på filten",
+ "set.c2":"Bakgrunnsfarge (bunn)","set.c2d":"Mørk tone i kantene",
+ "set.accent":"Aksentfarge","set.accentd":"Gull-detaljer, knapper og rammer",
+ "set.night":"Nattmodus","set.nightd":"Dempet bord og kort for mørke omgivelser",
+ "night.auto":"Følg systemet","night.on":"Alltid på","night.off":"Av",
+ "set.pattern":"Bordmønster","set.patternd":"Tekstur oppå bakgrunnsfargen",
+ "set.vignette":"Vignett","set.vignetted":"Mørke hjørner gir dybde",
+ "pat.felt":"Filt","pat.dots":"Prikker","pat.grid":"Rutenett","pat.rays":"Stråler","pat.damask":"Damask","pat.none":"Ingen",
+ "set.facestyle":"Kortstil (forside)","set.facestyled":"Klassisk, store tall eller minimalistisk",
+ "face.classic":"Klassisk","face.big":"Store indekser","face.min":"Minimalistisk",
+ "set.colors":"Fargesett for sorter","set.colorsd":"To- eller firefarget kortstokk",
+ "col.two":"To farger (rød/svart)","col.four":"Fire farger","col.high":"Høy kontrast",
+ "set.size":"Kortstørrelse","set.sized":"Skalerer hele brettet",
+ "set.round":"Avrunding","set.roundd":"Hjørneradius på kortene",
+ "set.wm":"Vannmerke — Rune Johansen","set.wmd":"Synlig på alle kort. Her justerer du styrken.",
+ "set.wmfoot":"Signatur nederst på kortet","set.wmfootd":"Ekstra liten signaturlinje i tillegg til vannmerket",
+ "set.draw":"Kort per trekk fra bunken","set.drawd":"Ett kort er lettere, tre er klassisk",
+ "draw.1":"Trekk 1 kort","draw.3":"Trekk 3 kort",
+ "set.redeals":"Antall omganger i bunken","set.redealsd":"Hvor mange ganger bunken kan gjenbrukes",
+ "rd.inf":"Ubegrenset","rd.0":"Ingen",
+ "set.scoring":"Poengsystem","set.scoringd":"Standard, Vegas eller uten poeng",
+ "sc.std":"Standard","sc.vegas":"Vegas","sc.none":"Ingen poeng",
+ "set.winnable":"Bare vinnbare kabaler","set.winnabled":"Spillet leter etter en utdeling som kan løses",
+ "set.click":"Ett klikk flytter kortet","set.clickd":"Trykk på et kort for å sende det til beste plass",
+ "set.autofound":"Send ess automatisk opp","set.autofoundd":"Ess og toere flyr rett til grunnbunkene",
+ "set.autoflip":"Snu kort automatisk","set.autoflipd":"Nederste kort i en kolonne snus av seg selv",
+ "set.lefty":"Venstrehendt oppsett","set.leftyd":"Bunken flyttes til høyre side",
+ "set.timer":"Vis tid og trekk","set.timerd":"Skjul statistikken for en roligere økt",
+ "set.anim":"Animasjonsfart","set.animd":"Lavere verdi gir raskere kort",
+ "btn.install":"Installer","set.install":"Installer som app",
+ "set.installd":"Eget ikon på startskjermen, fullskjerm og uten nett",
+ "t.installed":"Spillet er installert som app.",
+ "t.installhow":"Se «Installer som app» i hjelpen.",
+ "tab.audio":"Lyd","set.sfxhead":"Lydeffekter","set.mushead":"Bakgrunnsmusikk","set.feelhead":"Følelse",
+ "set.sfxtheme":"Lydtema for effekter","set.sfxthemed":"Varm, klar eller dempet karakter",
+ "sfx.warm":"Varm","sfx.crisp":"Klar","sfx.soft":"Dempet",
+ "set.music":"Spill musikk","set.musicd":"Rolig musikk laget i nettleseren — ingen lydfiler",
+ "set.track":"Melodi","set.trackd":"Fem stykker å velge mellom",
+ "set.musicvol":"Musikkvolum","set.musicvold":"Uavhengig av lydeffektene",
+ "trk.lounge":"Kaffebar (jazz)","trk.nordisk":"Nordisk ro","trk.vals":"Kabalvals",
+ "trk.spilledaase":"Spilledåse","trk.lofi":"Lo-fi kveld",
+ "t.musicon":"Musikken spiller. Du kan bytte melodi i Innstillinger → Lyd.",
+ "set.lang":"Språk / Language","set.langd":"Bytt språk uten å miste spillet",
+ "set.sound":"Lydeffekter","set.soundd":"Korte, syntetiske lyder — ingen nedlasting",
+ "set.vol":"Lydstyrke","set.vold":"Gjelder alle lyder i spillet",
+ "set.haptic":"Vibrasjon på mobil","set.hapticd":"Liten dult når et kort lander",
+ "set.save":"Husk spillet","set.saved":"Fortsett der du slapp neste gang du åpner filen",
+ "set.confirm":"Spør før nytt spill","set.confirmd":"Unngå å miste en økt ved et uhell",
+ "set.stats":"Statistikk","st.played":"Spilt","st.won":"Vunnet","st.best":"Beste tid",
+ "set.reset":"Nullstill alt","set.resetd":"Tilbakestiller innstillinger og statistikk",
+ "help.title":"Slik spiller du","about.title":"Om spillet",
+ "win.title":"Kabalen gikk opp!","win.credit":"Klondike Kabal — utviklet av Rune Johansen",
+ "win.sub":"Gratulerer! Alle 52 kortene er på plass.",
+ "t.nomove":"Ingen trekk på bordet nå — snu flere kort fra bunken.",
+ "dead.title":"Ingen flere trekk",
+ "dead.body":"Det finnes ikke ett eneste lovlig trekk igjen — verken på bordet eller i bunken.",
+ "dead.stock":"Det ligger fortsatt {n} kort i bunken og avlegget, men ingen av dem passer noe sted.",
+ "dead.nostock":"Bunken er tom, og ingen av kortene på bordet kan flyttes.",
+ "dead.tip":"Du kan angre deg tilbake og prøve en annen vei, eller starte en ny kabal.","t.nohint":"Fant ingen trekk akkurat nå.",
+ "t.undo":"Ingenting å angre.","t.redo":"Ingenting å gjenta.",
+ "t.newq":"Starte nytt spill? Nåværende økt går tapt.",
+ "t.resetq":"Nullstille alle innstillinger og statistikk?",
+ "t.saved":"Innstillinger lagret.","t.reset":"Alt er nullstilt.",
+ "t.norecycle":"Bunken kan ikke gjenbrukes flere ganger.",
+ "t.auto":"Fullfører kabalen …","t.autono":"Snu alle kortene først.",
+ "t.resumed":"Fortsetter der du slapp.","t.searching":"Leter etter en vinnbar utdeling …",
+ "t.nowinnable":"Fant ingen sikkert vinnbar utdeling — her er en vanlig.",
+ "t.badmove":"Det trekket er ikke lov.","t.langset":"Språk: Norsk",
+ "th.classicgreen":"Klassisk","th.royalblue":"Kongeblå","th.midnight":"Midnatt","th.burgundy":"Burgunder",
+ "th.forest":"Skog","th.sunset":"Solnedgang","th.graphite":"Grafitt","th.violet":"Fiolett",
+ "th.sand":"Sand","th.ocean":"Hav","th.norway":"Norge","th.coffee":"Kaffe"
+},
+en:{
+ "app.title":"Klondike Solitaire","app.by":"Developed by",
+ "stat.time":"Time","stat.moves":"Moves","stat.score":"Score",
+ "btn.undo":"Undo","btn.redo":"Redo","btn.hint":"Hint","btn.auto":"Finish","btn.new":"New game",
+ "btn.full":"Fullscreen","btn.close":"Close","btn.done":"Done","btn.reset":"Reset","btn.defaults":"Defaults",
+ "foot.dev":"Klondike Solitaire — developed by","foot.tag":" • Norwegian craftsmanship in every card",
+ "set.title":"Settings",
+ "tab.table":"Table","tab.cards":"Cards","tab.play":"Gameplay","tab.system":"System",
+ "set.themes":"Preset themes","set.backs":"Card back",
+ "set.c1":"Background colour (top)","set.c1d":"Lighter tone at the top of the felt",
+ "set.c2":"Background colour (bottom)","set.c2d":"Darker tone towards the edges",
+ "set.accent":"Accent colour","set.accentd":"Gold details, buttons and frames",
+ "set.night":"Night mode","set.nightd":"Dimmed table and cards for dark surroundings",
+ "night.auto":"Follow the system","night.on":"Always on","night.off":"Off",
+ "set.pattern":"Table pattern","set.patternd":"Texture on top of the background colour",
+ "set.vignette":"Vignette","set.vignetted":"Darkened corners add depth",
+ "pat.felt":"Felt","pat.dots":"Dots","pat.grid":"Grid","pat.rays":"Rays","pat.damask":"Damask","pat.none":"None",
+ "set.facestyle":"Card face style","set.facestyled":"Classic, large indices or minimal",
+ "face.classic":"Classic","face.big":"Large indices","face.min":"Minimal",
+ "set.colors":"Suit colours","set.colorsd":"Two-colour or four-colour deck",
+ "col.two":"Two colours (red/black)","col.four":"Four colours","col.high":"High contrast",
+ "set.size":"Card size","set.sized":"Scales the whole table",
+ "set.round":"Corner radius","set.roundd":"Roundness of the card corners",
+ "set.wm":"Watermark — Rune Johansen","set.wmd":"Visible on every card. Adjust its strength here.",
+ "set.wmfoot":"Signature line on cards","set.wmfootd":"A small extra signature below the watermark",
+ "set.draw":"Cards drawn from stock","set.drawd":"One card is easier, three is the classic rule",
+ "draw.1":"Draw 1 card","draw.3":"Draw 3 cards",
+ "set.redeals":"Passes through the stock","set.redealsd":"How many times the stock may be recycled",
+ "rd.inf":"Unlimited","rd.0":"None",
+ "set.scoring":"Scoring","set.scoringd":"Standard, Vegas or no score",
+ "sc.std":"Standard","sc.vegas":"Vegas","sc.none":"No scoring",
+ "set.winnable":"Winnable deals only","set.winnabled":"The game searches for a deal that can be solved",
+ "set.click":"Single click moves a card","set.clickd":"Tap a card to send it to the best spot",
+ "set.autofound":"Auto-play aces","set.autofoundd":"Aces and twos fly straight to the foundations",
+ "set.autoflip":"Flip cards automatically","set.autoflipd":"The bottom card of a column turns by itself",
+ "set.lefty":"Left-handed layout","set.leftyd":"Moves the stock to the right side",
+ "set.timer":"Show time and moves","set.timerd":"Hide the stats for a calmer session",
+ "set.anim":"Animation speed","set.animd":"Lower value means faster cards",
+ "btn.install":"Install","set.install":"Install as an app",
+ "set.installd":"Its own icon on the home screen, full screen and offline",
+ "t.installed":"The game is installed as an app.",
+ "t.installhow":"See \"Install as an app\" in the help.",
+ "tab.audio":"Audio","set.sfxhead":"Sound effects","set.mushead":"Background music","set.feelhead":"Feel",
+ "set.sfxtheme":"Sound character","set.sfxthemed":"Warm, crisp or soft character",
+ "sfx.warm":"Warm","sfx.crisp":"Crisp","sfx.soft":"Soft",
+ "set.music":"Play music","set.musicd":"Calm music generated in the browser — no audio files",
+ "set.track":"Track","set.trackd":"Five pieces to choose from",
+ "set.musicvol":"Music volume","set.musicvold":"Independent of the sound effects",
+ "trk.lounge":"Coffee house (jazz)","trk.nordisk":"Nordic calm","trk.vals":"Solitaire waltz",
+ "trk.spilledaase":"Music box","trk.lofi":"Lo-fi evening",
+ "t.musicon":"Music is playing. Change the track under Settings → Audio.",
+ "set.lang":"Language / Språk","set.langd":"Switch language without losing your game",
+ "set.sound":"Sound effects","set.soundd":"Short synthesised sounds — nothing to download",
+ "set.vol":"Volume","set.vold":"Applies to every sound in the game",
+ "set.haptic":"Vibration on mobile","set.hapticd":"A small nudge when a card lands",
+ "set.save":"Remember my game","set.saved":"Continue where you left off next time you open the file",
+ "set.confirm":"Ask before a new game","set.confirmd":"Avoid losing a session by accident",
+ "set.stats":"Statistics","st.played":"Played","st.won":"Won","st.best":"Best time",
+ "set.reset":"Reset everything","set.resetd":"Restores settings and clears statistics",
+ "help.title":"How to play","about.title":"About this game",
+ "win.title":"You solved it!","win.credit":"Klondike Solitaire — developed by Rune Johansen",
+ "win.sub":"Congratulations! All 52 cards are home.",
+ "t.nomove":"No moves on the table right now — turn more cards from the stock.",
+ "dead.title":"No moves left",
+ "dead.body":"There is not one legal move left — neither on the table nor in the stock.",
+ "dead.stock":"There are still {n} cards in the stock and waste, but none of them fits anywhere.",
+ "dead.nostock":"The stock is empty, and none of the cards on the table can move.",
+ "dead.tip":"You can undo your way back and try another route, or start a new deal.","t.nohint":"No move found right now.",
+ "t.undo":"Nothing to undo.","t.redo":"Nothing to redo.",
+ "t.newq":"Start a new game? The current one will be lost.",
+ "t.resetq":"Reset all settings and statistics?",
+ "t.saved":"Settings saved.","t.reset":"Everything has been reset.",
+ "t.norecycle":"The stock cannot be recycled again.",
+ "t.auto":"Finishing the game …","t.autono":"Turn all the cards face up first.",
+ "t.resumed":"Resuming your saved game.","t.searching":"Searching for a winnable deal …",
+ "t.nowinnable":"No provably winnable deal found — here is an ordinary one.",
+ "t.badmove":"That move is not allowed.","t.langset":"Language: English",
+ "th.classicgreen":"Classic","th.royalblue":"Royal blue","th.midnight":"Midnight","th.burgundy":"Burgundy",
+ "th.forest":"Forest","th.sunset":"Sunset","th.graphite":"Graphite","th.violet":"Violet",
+ "th.sand":"Sand","th.ocean":"Ocean","th.norway":"Norway","th.coffee":"Coffee"
+},
+de:{
+ "app.title":"Klondike Patience","app.by":"Entwickelt von",
+ "stat.time":"Zeit","stat.moves":"Züge","stat.score":"Punkte",
+ "btn.undo":"Zurück","btn.redo":"Wiederholen","btn.hint":"Tipp","btn.auto":"Beenden","btn.new":"Neues Spiel",
+ "btn.full":"Vollbild","btn.close":"Schließen","btn.done":"Fertig","btn.reset":"Zurücksetzen","btn.defaults":"Standard",
+ "foot.dev":"Klondike Patience — entwickelt von","foot.tag":" • Norwegische Handarbeit in jeder Karte",
+ "set.title":"Einstellungen",
+ "tab.table":"Tisch","tab.cards":"Karten","tab.play":"Spiel","tab.system":"System",
+ "set.themes":"Fertige Themen","set.backs":"Kartenrückseite",
+ "set.c1":"Hintergrundfarbe (oben)","set.c1d":"Hellerer Ton oben auf dem Filz",
+ "set.c2":"Hintergrundfarbe (unten)","set.c2d":"Dunklerer Ton an den Rändern",
+ "set.accent":"Akzentfarbe","set.accentd":"Goldene Details, Knöpfe und Rahmen",
+ "set.night":"Nachtmodus","set.nightd":"Gedämpfter Tisch und gedämpfte Karten für dunkle Umgebung",
+ "night.auto":"Dem System folgen","night.on":"Immer an","night.off":"Aus",
+ "set.pattern":"Tischmuster","set.patternd":"Textur über der Hintergrundfarbe",
+ "set.vignette":"Vignette","set.vignetted":"Dunkle Ecken schaffen Tiefe",
+ "pat.felt":"Filz","pat.dots":"Punkte","pat.grid":"Raster","pat.rays":"Strahlen","pat.damask":"Damast","pat.none":"Keins",
+ "set.facestyle":"Kartenbild","set.facestyled":"Klassisch, große Ziffern oder minimal",
+ "face.classic":"Klassisch","face.big":"Große Ziffern","face.min":"Minimal",
+ "set.colors":"Farben der Farben","set.colorsd":"Zwei- oder vierfarbiges Blatt",
+ "col.two":"Zwei Farben (rot/schwarz)","col.four":"Vier Farben","col.high":"Hoher Kontrast",
+ "set.size":"Kartengröße","set.sized":"Skaliert den gesamten Tisch",
+ "set.round":"Eckenradius","set.roundd":"Rundung der Kartenecken",
+ "set.wm":"Wasserzeichen — Rune Johansen","set.wmd":"Auf jeder Karte sichtbar. Hier die Stärke einstellen.",
+ "set.wmfoot":"Signaturzeile auf den Karten","set.wmfootd":"Eine kleine zusätzliche Signatur unter dem Wasserzeichen",
+ "set.draw":"Karten vom Talon","set.drawd":"Eine Karte ist leichter, drei sind klassisch",
+ "set.redeals":"Durchgänge durch den Talon","set.redealsd":"Wie oft der Talon neu genutzt werden darf",
+ "draw.1":"1 Karte ziehen","draw.3":"3 Karten ziehen",
+ "rd.inf":"Unbegrenzt","rd.0":"Keine",
+ "set.scoring":"Punktesystem","set.scoringd":"Standard, Vegas oder ohne Punkte",
+ "sc.std":"Standard","sc.vegas":"Vegas","sc.none":"Ohne Punkte",
+ "set.winnable":"Nur lösbare Spiele","set.winnabled":"Das Spiel sucht eine Verteilung, die lösbar ist",
+ "set.click":"Ein Klick bewegt die Karte","set.clickd":"Tippe eine Karte an, um sie ideal abzulegen",
+ "set.autofound":"Asse automatisch ablegen","set.autofoundd":"Asse und Zweien fliegen direkt auf die Basis",
+ "set.autoflip":"Karten automatisch umdrehen","set.autoflipd":"Die unterste Karte einer Spalte dreht sich selbst",
+ "set.lefty":"Linkshänder-Layout","set.leftyd":"Der Talon wandert nach rechts",
+ "set.timer":"Zeit und Züge anzeigen","set.timerd":"Statistik ausblenden für ruhigeres Spiel",
+ "set.anim":"Animationstempo","set.animd":"Kleinerer Wert bedeutet schnellere Karten",
+ "btn.install":"Installieren","set.install":"Als App installieren",
+ "set.installd":"Eigenes Symbol auf dem Startbildschirm, Vollbild und offline",
+ "t.installed":"Das Spiel ist als App installiert.",
+ "t.installhow":"Siehe „Als App installieren\" in der Hilfe.",
+ "tab.audio":"Klang","set.sfxhead":"Klangeffekte","set.mushead":"Hintergrundmusik","set.feelhead":"Gefühl",
+ "set.sfxtheme":"Klangcharakter","set.sfxthemed":"Warm, klar oder gedämpft",
+ "sfx.warm":"Warm","sfx.crisp":"Klar","sfx.soft":"Gedämpft",
+ "set.music":"Musik abspielen","set.musicd":"Ruhige Musik direkt im Browser erzeugt — keine Audiodateien",
+ "set.track":"Stück","set.trackd":"Fünf Stücke zur Auswahl",
+ "set.musicvol":"Musiklautstärke","set.musicvold":"Unabhängig von den Klangeffekten",
+ "trk.lounge":"Kaffeehaus (Jazz)","trk.nordisk":"Nordische Ruhe","trk.vals":"Patience-Walzer",
+ "trk.spilledaase":"Spieldose","trk.lofi":"Lo-fi Abend",
+ "t.musicon":"Die Musik läuft. Das Stück wechselst du unter Einstellungen → Klang.",
+ "set.lang":"Sprache / Language","set.langd":"Sprache wechseln, ohne das Spiel zu verlieren",
+ "set.sound":"Klangeffekte","set.soundd":"Kurze synthetische Klänge — kein Download",
+ "set.vol":"Lautstärke","set.vold":"Gilt für alle Klänge im Spiel",
+ "set.haptic":"Vibration am Handy","set.hapticd":"Ein kleiner Stups, wenn eine Karte landet",
+ "set.save":"Spiel merken","set.saved":"Beim nächsten Öffnen dort weitermachen",
+ "set.confirm":"Vor neuem Spiel fragen","set.confirmd":"Damit keine Partie versehentlich verloren geht",
+ "set.stats":"Statistik","st.played":"Gespielt","st.won":"Gewonnen","st.best":"Bestzeit",
+ "set.reset":"Alles zurücksetzen","set.resetd":"Setzt Einstellungen zurück und löscht die Statistik",
+ "help.title":"So wird gespielt","about.title":"Über dieses Spiel",
+ "win.title":"Patience gelöst!","win.credit":"Klondike Patience — entwickelt von Rune Johansen",
+ "win.sub":"Glückwunsch! Alle 52 Karten sind zu Hause.",
+ "t.nomove":"Gerade kein Zug auf dem Tisch — decke weitere Karten vom Talon auf.",
+ "dead.title":"Keine Züge mehr",
+ "dead.body":"Es gibt keinen einzigen erlaubten Zug mehr — weder auf dem Tisch noch im Talon.",
+ "dead.stock":"Im Talon und in der Ablage liegen noch {n} Karten, aber keine davon passt irgendwohin.",
+ "dead.nostock":"Der Talon ist leer, und keine Karte auf dem Tisch lässt sich bewegen.",
+ "dead.tip":"Du kannst zurücknehmen und einen anderen Weg versuchen oder neu geben.","t.nohint":"Gerade kein Zug gefunden.",
+ "t.undo":"Nichts zum Zurücknehmen.","t.redo":"Nichts zum Wiederholen.",
+ "t.newq":"Neues Spiel starten? Die laufende Partie geht verloren.",
+ "t.resetq":"Alle Einstellungen und die Statistik zurücksetzen?",
+ "t.saved":"Einstellungen gespeichert.","t.reset":"Alles wurde zurückgesetzt.",
+ "t.norecycle":"Der Talon kann nicht noch einmal genutzt werden.",
+ "t.auto":"Die Partie wird beendet …","t.autono":"Drehe zuerst alle Karten um.",
+ "t.resumed":"Gespeichertes Spiel wird fortgesetzt.","t.searching":"Suche nach einer lösbaren Verteilung …",
+ "t.nowinnable":"Keine beweisbar lösbare Verteilung gefunden — hier eine gewöhnliche.",
+ "t.badmove":"Dieser Zug ist nicht erlaubt.","t.langset":"Sprache: Deutsch",
+ "th.classicgreen":"Klassisch","th.royalblue":"Königsblau","th.midnight":"Mitternacht","th.burgundy":"Burgunder",
+ "th.forest":"Wald","th.sunset":"Sonnenuntergang","th.graphite":"Graphit","th.violet":"Violett",
+ "th.sand":"Sand","th.ocean":"Ozean","th.norway":"Norwegen","th.coffee":"Kaffee"
+}};
+
+/* ---- Hjelpetekst (HTML) ---- */
+const HELP = {
+nb:`<h3>Målet</h3>
+<p>Klondike er den klassiske kabalen. Du skal bygge opp alle fire <b>grunnbunkene</b> øverst til høyre — én for hver sort — fra ess og helt opp til konge. Får du alle 52 kortene dit, har kabalen gått opp.</p>
+<h3>Bordet</h3>
+<ul>
+<li><b>Bunken</b> (øverst til venstre): trykk for å snu nye kort.</li>
+<li><b>Avlegget</b> ved siden av bunken: det øverste kortet er alltid i spill.</li>
+<li><b>Grunnbunkene</b> (fire tomme felt): bygges opp i samme sort, ess → konge.</li>
+<li><b>Kolonnene</b> (sju rader nederst): bygges nedover i <b>vekslende farge</b>, konge → ess.</li>
+</ul>
+<h3>Reglene</h3>
+<ul>
+<li>Legg en svart sekser på en rød sjuer, en rød femmer på en svart sekser, og så videre.</li>
+<li>En hel sekvens av snudde kort kan flyttes samlet — ta det øverste kortet i sekvensen.</li>
+<li>Bare en <b>konge</b> (eller en sekvens som starter med konge) kan legges i en tom kolonne.</li>
+<li>Når det siste kortet i en kolonne blir liggende med baksiden opp, snus det.</li>
+<li>Du kan hente kort ned igjen fra grunnbunkene hvis du trenger dem.</li>
+</ul>
+<h3>Slik flytter du</h3>
+<ul>
+<li><b>Dra og slipp</b> med mus eller finger — fungerer likt på PC og mobil.</li>
+<li><b>Ett trykk</b> på et kort sender det automatisk til den beste plassen (kan slås av i Innstillinger → Spill).</li>
+<li><b>Dobbeltklikk</b> sender kortet rett til grunnbunken.</li>
+<li>Trykk på bunken for å snu nye kort. Er bunken tom, trykker du på det tomme feltet for å gjenbruke avlegget.</li>
+</ul>
+<h3>Knappene på toppen</h3>
+<ul>
+<li><b>Angre / Gjenta</b> — du kan gå så mange trekk tilbake du vil.</li>
+<li><b>Hint</b> — spillet lyser opp et kort som kan flyttes, og hvor det kan gå.</li>
+<li><b>Fullfør</b> — når alle kortene ligger med forsiden opp, spiller spillet resten selv.</li>
+<li><b>Nytt spill</b> — deler ut en ny kabal.</li>
+<li><b>Tannhjulet</b> — innstillinger for bord, kort, spillregler og system.</li>
+</ul>
+<h3>Tastatur</h3>
+<p><kbd>N</kbd> nytt spill · <kbd>U</kbd> angre · <kbd>R</kbd> gjenta · <kbd>H</kbd> hint · <kbd>A</kbd> fullfør · <kbd>Mellomrom</kbd> snu fra bunken · <kbd>F</kbd> fullskjerm · <kbd>Esc</kbd> lukk vindu</p>
+<h3>Innstillingene</h3>
+<ul>
+<li><b>Bord</b> — tolv ferdige temaer, egne farger, mønster og vignett, og en <b>nattmodus</b> som demper bord og kort. Settes den til «Følg systemet», skrur den seg av og på i takt med mørk modus på maskinen eller telefonen.</li>
+<li><b>Kort</b> — ni kortbaksider, tre forsidestiler, fire-farget kortstokk, størrelse, avrunding og styrken på vannmerket.</li>
+<li><b>Spill</b> — trekk 1 eller 3 kort, antall omganger i bunken, poengsystem, venstrehendt oppsett og animasjonsfart. Slår du på <b>kun vinnbare kabaler</b>, løser spillet utdelingen i bakgrunnen før du får den, og deler bare ut en kabal det har funnet en løsning på.</li>
+<li><b>Lyd</b> — lydeffekter med tre klangtemaer, og bakgrunnsmusikk med fem melodier.</li>
+<li><b>System</b> — språk, lagring og statistikk.</li>
+</ul>
+<h3>Når kabalen er låst</h3>
+<p>En kabal kan være tapt lenge før bunken er tom. Spillet regner derfor etter hvert trekk om det finnes en vei videre — også gjennom alle kortene som ligger igjen i bunken. Er det ingen vei, får du beskjed med en gang, i stedet for å bla gjennom bunken forgjeves. Meldingen forteller hvor mange kort som fortsatt ligger der, og tilbyr å angre eller gi på nytt.</p>
+<h3>Lyd og musikk</h3>
+<p>Hver eneste lyd lages av nettleseren mens du spiller — spillet inneholder ikke én lydfil. Kortet som løftes, kortet som lander, bunken som snus og bordet som stokkes har hver sin lyd, og tonen stiger med kortverdien når et kort kommer hjem på grunnbunken.</p>
+<p>Under <i>Innstillinger → Lyd</i> velger du klangtema for effektene — <b>varm</b>, <b>klar</b> eller <b>dempet</b> — og skrur på bakgrunnsmusikk. Det er fem stykker å velge mellom: <b>Kaffebar</b> (myk jazz), <b>Nordisk ro</b> (rolige flater), <b>Kabalvals</b> (tretakt), <b>Spilledåse</b> (klokkespill) og <b>Lo-fi kveld</b>. Musikken komponeres takt for takt mens du spiller, så den gjentar seg aldri helt likt. Effekter og musikk har hver sin volumknapp. Nettleseren tillater først lyd etter at du har rørt skjermen, så musikken starter ved ditt første trykk.</p>
+<h3>Poeng</h3>
+<p><b>Standard:</b> +10 for kort til grunnbunken, +5 fra avlegget til en kolonne, +5 for hvert kort du snur, −15 om du henter et kort ned fra grunnbunken, −100 for hver ny omgang i bunken (trekk 1). <b>Vegas:</b> du «kjøper» kortstokken for 52 og får 5 tilbake for hvert kort som kommer hjem.</p>
+<h3 id="helpInstall">Installer som app på telefonen</h3>
+<p>Spillet kan installeres som en ekte app på Android gjennom Chrome. Da får du et eget ikon på startskjermen, spillet åpner seg i fullskjerm uten adresselinje, og det virker uten nett.</p>
+<p><b>Slik gjør du det:</b> når Chrome ser at spillet kan installeres, dukker en <b>Installer</b>-knapp opp øverst i spillet — trykk på den og bekreft. Det samme valget ligger i Chrome-menyen (de tre prikkene) under «Installer app».</p>
+<p><b>Én forutsetning:</b> Chrome tilbyr bare ekte installasjon når siden åpnes fra en <b>nettadresse</b> (https), ikke når filen ligger lokalt på telefonen. Legg derfor <i>klondike.html</i> på en gratis nettside — for eksempel GitHub Pages — og åpne den adressen i Chrome. Da kommer Installer-knappen. Åpner du filen lokalt, kan du fortsatt velge «Legg til på startsiden» i Chrome-menyen og få et snarveisikon som åpner spillet.</p>
+<p>På iPhone og iPad bruker du Del-knappen i Safari og velger «Legg til på Hjem-skjerm».</p>`,
+en:`<h3>The goal</h3>
+<p>Klondike is the classic solitaire. Build up all four <b>foundations</b> in the top right — one per suit — from ace all the way to king. Get all 52 cards home and the game is solved.</p>
+<h3>The table</h3>
+<ul>
+<li><b>Stock</b> (top left): tap it to turn new cards.</li>
+<li><b>Waste</b> next to the stock: its top card is always in play.</li>
+<li><b>Foundations</b> (four empty slots): built up in the same suit, ace → king.</li>
+<li><b>Tableau</b> (seven columns below): built down in <b>alternating colours</b>, king → ace.</li>
+</ul>
+<h3>The rules</h3>
+<ul>
+<li>Place a black six on a red seven, a red five on a black six, and so on.</li>
+<li>A whole run of face-up cards can be moved together — grab the top card of the run.</li>
+<li>Only a <b>king</b> (or a run starting with a king) may go into an empty column.</li>
+<li>When the last card of a column ends up face down, it is turned over.</li>
+<li>You may pull cards back down from the foundations if you need them.</li>
+</ul>
+<h3>How to move</h3>
+<ul>
+<li><b>Drag and drop</b> with mouse or finger — identical on desktop and mobile.</li>
+<li><b>A single tap</b> sends a card to the best available spot (can be switched off in Settings → Gameplay).</li>
+<li><b>Double click</b> sends a card straight to its foundation.</li>
+<li>Tap the stock to turn new cards. When it is empty, tap the empty slot to recycle the waste.</li>
+</ul>
+<h3>The buttons on top</h3>
+<ul>
+<li><b>Undo / Redo</b> — step back as many moves as you like.</li>
+<li><b>Hint</b> — the game highlights a card that can move, and where it can go.</li>
+<li><b>Finish</b> — once every card is face up, the game plays out the rest for you.</li>
+<li><b>New game</b> — deals a fresh layout.</li>
+<li><b>The cog</b> — settings for table, cards, rules and system.</li>
+</ul>
+<h3>Keyboard</h3>
+<p><kbd>N</kbd> new game · <kbd>U</kbd> undo · <kbd>R</kbd> redo · <kbd>H</kbd> hint · <kbd>A</kbd> finish · <kbd>Space</kbd> draw from stock · <kbd>F</kbd> fullscreen · <kbd>Esc</kbd> close dialog</p>
+<h3>The settings</h3>
+<ul>
+<li><b>Table</b> — twelve preset themes, custom colours, pattern and vignette, plus a <b>night mode</b> that dims the table and the cards. Set it to "Follow the system" and it turns itself on and off with dark mode on your computer or phone.</li>
+<li><b>Cards</b> — nine card backs, three face styles, a four-colour deck, size, corner radius and watermark strength.</li>
+<li><b>Gameplay</b> — draw 1 or 3, passes through the stock, scoring, left-handed layout and animation speed. Turn on <b>winnable deals only</b> and the game solves the layout in the background first, dealing you only a deal it has found a solution for.</li>
+<li><b>Audio</b> — sound effects in three characters, plus background music with five tracks.</li>
+<li><b>System</b> — language, saving and statistics.</li>
+</ul>
+<h3>When the game is locked</h3>
+<p>A game can be lost long before the stock runs out. So after every move the game works out whether any way forward remains — including through every card still left in the stock. If there is none, you are told straight away instead of leafing through the stock in vain. The message tells you how many cards are still there, and offers to undo or deal again.</p>
+<h3>Sound and music</h3>
+<p>Every sound is generated by the browser as you play — the game contains no audio files at all. Lifting a card, landing a card, turning the stock and shuffling the deck each have their own sound, and the tone rises with the rank as a card comes home to its foundation.</p>
+<p>Under <i>Settings → Audio</i> you pick the character of the effects — <b>warm</b>, <b>crisp</b> or <b>soft</b> — and switch on the background music. There are five pieces: <b>Coffee house</b> (soft jazz), <b>Nordic calm</b> (slow pads), <b>Solitaire waltz</b> (three-four time), <b>Music box</b> (chimes) and <b>Lo-fi evening</b>. The music is composed bar by bar while you play, so it never repeats quite the same way. Effects and music have separate volume controls. Browsers only allow sound after you touch the screen, so the music starts on your first tap.</p>
+<h3>Scoring</h3>
+<p><b>Standard:</b> +10 for a card to the foundation, +5 from waste to a column, +5 for each card you turn over, −15 for taking a card back off a foundation, −100 for every new pass through the stock (draw 1). <b>Vegas:</b> you buy the deck for 52 and earn 5 back for every card that comes home.</p>
+<h3 id="helpInstall">Install as an app on your phone</h3>
+<p>The game can be installed as a real app on Android through Chrome. You get your own icon on the home screen, the game opens full screen with no address bar, and it works offline.</p>
+<p><b>How:</b> when Chrome sees that the game is installable, an <b>Install</b> button appears at the top of the game — tap it and confirm. The same option sits in the Chrome menu (the three dots) under "Install app".</p>
+<p><b>One requirement:</b> Chrome only offers a real installation when the page is opened from a <b>web address</b> (https), not when the file sits locally on the phone. So put <i>klondike.html</i> on a free web host — GitHub Pages, for instance — and open that address in Chrome. The Install button will appear. If you open the file locally, you can still choose "Add to Home screen" from the Chrome menu to get a shortcut icon.</p>
+<p>On iPhone and iPad, use the Share button in Safari and choose "Add to Home Screen".</p>`,
+de:`<h3>Das Ziel</h3>
+<p>Klondike ist die klassische Patience. Baue oben rechts alle vier <b>Basisstapel</b> auf — einen je Farbe — vom Ass bis zum König. Sind alle 52 Karten dort, ist die Patience gelöst.</p>
+<h3>Der Tisch</h3>
+<ul>
+<li><b>Talon</b> (oben links): antippen, um neue Karten aufzudecken.</li>
+<li><b>Ablage</b> daneben: die oberste Karte ist immer im Spiel.</li>
+<li><b>Basisstapel</b> (vier leere Felder): aufsteigend in derselben Farbe, Ass → König.</li>
+<li><b>Spalten</b> (sieben Reihen unten): absteigend in <b>wechselnder Farbe</b>, König → Ass.</li>
+</ul>
+<h3>Die Regeln</h3>
+<ul>
+<li>Lege eine schwarze Sechs auf eine rote Sieben, eine rote Fünf auf eine schwarze Sechs und so weiter.</li>
+<li>Eine ganze Folge offener Karten lässt sich zusammen bewegen — greife die oberste Karte der Folge.</li>
+<li>Nur ein <b>König</b> (oder eine Folge ab König) darf in eine leere Spalte.</li>
+<li>Liegt die letzte Karte einer Spalte verdeckt, wird sie umgedreht.</li>
+<li>Du darfst Karten wieder vom Basisstapel herunterholen, wenn du sie brauchst.</li>
+</ul>
+<h3>So bewegst du Karten</h3>
+<ul>
+<li><b>Ziehen und ablegen</b> mit Maus oder Finger — am PC wie am Handy gleich.</li>
+<li><b>Ein Tipp</b> schickt die Karte automatisch an den besten Platz (abschaltbar unter Einstellungen → Spiel).</li>
+<li><b>Doppelklick</b> schickt die Karte direkt auf den Basisstapel.</li>
+<li>Tippe den Talon an für neue Karten. Ist er leer, tippe das leere Feld, um die Ablage neu zu nutzen.</li>
+</ul>
+<h3>Die Knöpfe oben</h3>
+<ul>
+<li><b>Zurück / Wiederholen</b> — beliebig viele Züge rückwärts.</li>
+<li><b>Tipp</b> — das Spiel hebt eine bewegliche Karte und ihr Ziel hervor.</li>
+<li><b>Beenden</b> — liegen alle Karten offen, spielt das Spiel den Rest selbst.</li>
+<li><b>Neues Spiel</b> — gibt neu.</li>
+<li><b>Das Zahnrad</b> — Einstellungen für Tisch, Karten, Regeln und System.</li>
+</ul>
+<h3>Tastatur</h3>
+<p><kbd>N</kbd> neues Spiel · <kbd>U</kbd> zurück · <kbd>R</kbd> wiederholen · <kbd>H</kbd> Tipp · <kbd>A</kbd> beenden · <kbd>Leertaste</kbd> ziehen · <kbd>F</kbd> Vollbild · <kbd>Esc</kbd> Fenster schließen</p>
+<h3>Die Einstellungen</h3>
+<ul>
+<li><b>Tisch</b> — zwölf fertige Themen, eigene Farben, Muster und Vignette sowie ein <b>Nachtmodus</b>, der Tisch und Karten dämpft. Auf „Dem System folgen" gestellt, schaltet er sich mit dem Dunkelmodus deines Geräts ein und aus.</li>
+<li><b>Karten</b> — neun Rückseiten, drei Kartenbilder, vierfarbiges Blatt, Größe, Eckenradius und Stärke des Wasserzeichens.</li>
+<li><b>Spiel</b> — 1 oder 3 Karten ziehen, Durchgänge, Punktesystem, Linkshänder-Layout und Tempo. Mit <b>nur lösbare Spiele</b> löst das Spiel die Verteilung zuerst im Hintergrund und gibt dir nur eine, für die es eine Lösung gefunden hat.</li>
+<li><b>Klang</b> — Klangeffekte in drei Charakteren und Hintergrundmusik mit fünf Stücken.</li>
+<li><b>System</b> — Sprache, Speichern und Statistik.</li>
+</ul>
+<h3>Wenn die Patience feststeckt</h3>
+<p>Eine Partie kann längst verloren sein, bevor der Talon leer ist. Deshalb prüft das Spiel nach jedem Zug, ob es überhaupt noch weitergeht — auch durch alle Karten, die noch im Talon liegen. Gibt es keinen Weg mehr, erfährst du es sofort, statt den Talon vergeblich durchzublättern. Die Meldung nennt die Zahl der verbliebenen Karten und bietet an, zurückzunehmen oder neu zu geben.</p>
+<h3>Klang und Musik</h3>
+<p>Jeder Klang wird vom Browser erzeugt, während du spielst — das Spiel enthält keine einzige Audiodatei. Das Anheben und Ablegen einer Karte, das Wenden des Talons und das Mischen haben jeweils eigene Klänge, und der Ton steigt mit dem Kartenwert, wenn eine Karte auf ihrem Basisstapel ankommt.</p>
+<p>Unter <i>Einstellungen → Klang</i> wählst du den Charakter der Effekte — <b>warm</b>, <b>klar</b> oder <b>gedämpft</b> — und schaltest die Hintergrundmusik ein. Fünf Stücke stehen bereit: <b>Kaffeehaus</b> (sanfter Jazz), <b>Nordische Ruhe</b> (ruhige Flächen), <b>Patience-Walzer</b> (Dreivierteltakt), <b>Spieldose</b> (Glockenspiel) und <b>Lo-fi Abend</b>. Die Musik wird Takt für Takt während des Spiels komponiert und wiederholt sich nie ganz gleich. Effekte und Musik haben getrennte Regler. Browser erlauben Klang erst nach einer Berührung, daher startet die Musik bei deinem ersten Tippen.</p>
+<h3>Punkte</h3>
+<p><b>Standard:</b> +10 für eine Karte auf den Basisstapel, +5 von der Ablage in eine Spalte, +5 für jede aufgedeckte Karte, −15 wenn du eine Karte vom Basisstapel zurückholst, −100 für jeden neuen Durchgang (Ziehen 1). <b>Vegas:</b> Du kaufst das Blatt für 52 und bekommst 5 je heimgebrachter Karte zurück.</p>
+<h3 id="helpInstall">Als App auf dem Handy installieren</h3>
+<p>Das Spiel lässt sich unter Android über Chrome als echte App installieren. Du bekommst ein eigenes Symbol auf dem Startbildschirm, das Spiel öffnet im Vollbild ohne Adressleiste und läuft offline.</p>
+<p><b>So geht es:</b> Sobald Chrome erkennt, dass das Spiel installierbar ist, erscheint oben im Spiel ein <b>Installieren</b>-Knopf — antippen und bestätigen. Dieselbe Option liegt im Chrome-Menü (die drei Punkte) unter „App installieren".</p>
+<p><b>Eine Voraussetzung:</b> Chrome bietet die echte Installation nur an, wenn die Seite von einer <b>Webadresse</b> (https) geöffnet wird, nicht wenn die Datei lokal auf dem Handy liegt. Lege <i>klondike.html</i> also auf einen kostenlosen Webspeicher — etwa GitHub Pages — und öffne diese Adresse in Chrome. Dann erscheint der Installieren-Knopf. Öffnest du die Datei lokal, kannst du im Chrome-Menü weiterhin „Zum Startbildschirm hinzufügen" wählen und erhältst ein Verknüpfungssymbol.</p>
+<p>Auf iPhone und iPad nutzt du den Teilen-Knopf in Safari und wählst „Zum Home-Bildschirm".</p>`
+};
+
+/* ---- Om-tekst (HTML) — skrevet i foerste person av utvikleren ---- */
+const ABOUT = {
+nb:`<div class="about-hero"><div class="av">RJ</div><div>
+<h3>Rune Johansen</h3><div class="role">Idé, design, kode, grafikk og lyd — alt sammen mitt</div></div></div>
+<p>Hei, og velkommen til bordet mitt. Jeg heter <b>Rune Johansen</b>, jeg er norsk, og denne kabalen har jeg laget helt selv — fra første strek til siste kortstokk. Hver eneste linje kode, hver farge, hver tone. Ingen ferdig spillmotor, ikke noe rammeverk, ikke ett eneste bilde eller lydklipp hentet utenfra. Alt du ser og hører her har jeg bygget fra bunnen av.</p>
+
+<h3>Det jeg er stoltest av</h3>
+<ul>
+<li><b>Hele spillet i én eneste fil.</b> Jeg kunne delt det opp i tjue filer og en installasjonsrutine. I stedet tok jeg den vanskeligste veien, fordi den ga det beste resultatet: alt ligger i én HTML-fil. Ingen installasjon, ingen nettforbindelse, ingen avhengigheter. Kopier den til en minnepinne, send den på e-post, legg den på en helt ny maskin — den starter på sekundet.</li>
+<li><b>Grafikk uten et eneste bilde.</b> Jeg tegnet hvert kort i ren CSS, med ekte 3D-vending når kortene snus. Derfor er kortene knivskarpe på enhver skjerm, fra en gammel bærbar til en 4K-skjerm, og filen er likevel lett som en fjær. Bildekortene, essene, de ni kortbaksidene og gullkanten på filten har jeg satt sammen med gradienter, én etter én.</li>
+<li><b>Musikk uten en eneste lydfil.</b> Dette hadde jeg kanskje mest moro med: jeg bygget et lite lydstudio inne i koden. To atskilte lydbusser, romklang og kompressor. Hver spilleffekt er satt sammen av toner og filtrert støy, og tonen stiger med kortverdien når et kort kommer hjem på grunnbunken. Så komponerte jeg fem bakgrunnsstykker som settes sammen takt for takt mens du spiller — de gjentar seg aldri helt likt. Ingenting er spilt inn på forhånd. Ikke ett sekund.</li>
+<li><b>Én motor, to verdener.</b> Jeg skrev kontrollen på moderne peker-hendelser, slik at nøyaktig samme kode forstår både mus og fingertupper. Derfor føles dra-og-slipp like presist på telefonen som på PC-en — og jeg slapp å vedlikeholde to sett med kode.</li>
+<li><b>Tre språk, byttbare midt i spillet.</b> Norsk, engelsk og tysk. Du kan skifte språk midt i en kabal uten å miste et eneste trekk. Det var et krav jeg satte til meg selv.</li>
+<li><b>En innstillingsmeny jeg la sjelen i.</b> Over tretti valg fordelt på fem faner: tolv bordtemaer, egne fargevelgere, ni kortbaksider, tre kortstiler, firefarget kortstokk, poengsystem, kun vinnbare kabaler, venstrehendt oppsett, tre klangtemaer og fem melodier. Jeg mener et spill skal tilpasse seg spilleren — ikke omvendt.</li>
+</ul>
+
+<h3>Signaturen min</h3>
+<p>Se nøye på kortene. Navnet mitt står som et vannmerke på hvert eneste kort — på forsiden og på baksiden, hele tiden, gjennom hele spillet. Det er signaturen min på et arbeid jeg har lagt mange timer i, og hvor tydelig den skal være bestemmer du selv under <i>Innstillinger → Kort</i>.</p>
+
+<div class="badges"><span class="badge">Én HTML-fil</span><span class="badge">Null avhengigheter</span><span class="badge">Virker uten nett</span><span class="badge">PC · nettbrett · mobil</span><span class="badge">Norsk · English · Deutsch</span><span class="badge">Angre uten grense</span><span class="badge">Vinnbare kabaler</span></div>
+
+<div class="quote">Målestokken min var enkel: en kabal skal være rolig å se på, presis å ta på og lett å ta med seg. Klarer man alle tre, har man gjort jobben skikkelig. Jeg synes jeg klarte det.</div>
+
+<p style="opacity:.75;font-size:12.5px">Takk for at du spiller kabalen min.<br><b>— Rune Johansen</b></p>`,
+
+en:`<div class="about-hero"><div class="av">RJ</div><div>
+<h3>Rune Johansen</h3><div class="role">Concept, design, code, graphics and sound — all of it mine</div></div></div>
+<p>Hello, and welcome to my table. My name is <b>Rune Johansen</b>, I am Norwegian, and I built this game entirely on my own — from the first sketch to the last shuffle. Every single line of code, every colour, every note. No game engine, no framework, not one image or sound clip fetched from anywhere else. Everything you see and hear here I built from scratch.</p>
+
+<h3>What I am proudest of</h3>
+<ul>
+<li><b>The whole game in a single file.</b> I could have split it into twenty files and an installer. Instead I took the harder road, because it gave the better result: it all lives in one HTML file. No installation, no internet, no dependencies. Copy it to a USB stick, email it, drop it on a brand new machine — it starts instantly.</li>
+<li><b>Graphics without a single image.</b> I drew every card in pure CSS, with a real 3D flip when a card turns over. That keeps the cards razor sharp on any screen, from an old laptop to a 4K display, and the file stays feather light. The court cards, the aces, the nine card backs and the gold trim on the felt I assembled from gradients, one at a time.</li>
+<li><b>Music without a single audio file.</b> This was perhaps the most fun I had: I built a small studio inside the code. Two separate audio buses, reverb and a compressor. Every game sound is assembled from tones and filtered noise, and the pitch rises with the rank as a card comes home to its foundation. Then I composed five background pieces that are put together bar by bar while you play — they never repeat quite the same way. Nothing is pre-recorded. Not one second.</li>
+<li><b>One engine, two worlds.</b> I wrote the controls on modern pointer events, so exactly the same code understands both a mouse and a fingertip. Drag and drop feels just as precise on a phone as on a desktop — and I never had to maintain two sets of code.</li>
+<li><b>Three languages, switchable mid-game.</b> Norwegian, English and German. You can change language in the middle of a deal without losing a single move. That was a requirement I set for myself.</li>
+<li><b>A settings menu I poured myself into.</b> More than thirty options across five tabs: twelve table themes, custom colour pickers, nine card backs, three card styles, a four-colour deck, scoring systems, winnable deals only, a left-handed layout, three sound characters and five music tracks. I believe a game should adapt to the player — not the other way round.</li>
+</ul>
+
+<h3>My signature</h3>
+<p>Look closely at the cards. My name sits as a watermark on every single one — on the face and on the back, at all times, throughout the game. It is my signature on work I put many hours into, and how strongly it shows is entirely up to you under <i>Settings → Cards</i>.</p>
+
+<div class="badges"><span class="badge">One HTML file</span><span class="badge">Zero dependencies</span><span class="badge">Works offline</span><span class="badge">Desktop · tablet · phone</span><span class="badge">Norsk · English · Deutsch</span><span class="badge">Unlimited undo</span><span class="badge">Winnable deals</span></div>
+
+<div class="quote">My yardstick was simple: a game of solitaire should be calm to look at, precise to touch and easy to carry with you. Manage all three and you have done the job properly. I think I managed it.</div>
+
+<p style="opacity:.75;font-size:12.5px">Thank you for playing my solitaire.<br><b>— Rune Johansen</b></p>`,
+
+de:`<div class="about-hero"><div class="av">RJ</div><div>
+<h3>Rune Johansen</h3><div class="role">Idee, Design, Code, Grafik und Klang — alles von mir</div></div></div>
+<p>Hallo und willkommen an meinem Tisch. Ich heiße <b>Rune Johansen</b>, ich bin Norweger, und dieses Spiel habe ich ganz allein gebaut — von der ersten Skizze bis zum letzten Mischen. Jede einzelne Zeile Code, jede Farbe, jeden Ton. Keine Spiel-Engine, kein Framework, kein einziges Bild und kein Klangschnipsel von außen. Alles, was du hier siehst und hörst, habe ich von Grund auf gebaut.</p>
+
+<h3>Worauf ich am stolzesten bin</h3>
+<ul>
+<li><b>Das ganze Spiel in einer einzigen Datei.</b> Ich hätte es auf zwanzig Dateien und ein Installationsprogramm verteilen können. Stattdessen nahm ich den schwereren Weg, weil er das bessere Ergebnis brachte: alles steckt in einer HTML-Datei. Keine Installation, kein Internet, keine Abhängigkeiten. Auf einen USB-Stick kopieren, per E-Mail schicken, auf einen brandneuen Rechner legen — es startet sofort.</li>
+<li><b>Grafik ohne ein einziges Bild.</b> Jede Karte habe ich in reinem CSS gezeichnet, mit echter 3D-Drehung beim Umdrehen. So bleiben die Karten auf jedem Bildschirm gestochen scharf, vom alten Laptop bis zum 4K-Display, und die Datei bleibt federleicht. Die Bildkarten, die Asse, die neun Rückseiten und die Goldkante auf dem Filz habe ich Verlauf für Verlauf zusammengesetzt.</li>
+<li><b>Musik ohne eine einzige Audiodatei.</b> Das hat mir vielleicht am meisten Freude gemacht: Ich habe ein kleines Studio im Code gebaut. Zwei getrennte Klangbusse, Hall und Kompressor. Jeder Spielklang ist aus Tönen und gefiltertem Rauschen zusammengesetzt, und die Tonhöhe steigt mit dem Kartenwert, wenn eine Karte auf ihrem Basisstapel ankommt. Dann habe ich fünf Hintergrundstücke komponiert, die Takt für Takt während des Spiels entstehen — sie wiederholen sich nie ganz gleich. Nichts ist vorher aufgenommen. Keine einzige Sekunde.</li>
+<li><b>Eine Engine, zwei Welten.</b> Die Steuerung habe ich auf moderne Pointer-Events gesetzt, sodass genau derselbe Code Maus und Fingerspitze versteht. Ziehen und Ablegen wirkt am Handy so präzise wie am PC — und ich musste nie zwei Codestränge pflegen.</li>
+<li><b>Drei Sprachen, mitten im Spiel umschaltbar.</b> Norwegisch, Englisch und Deutsch. Du kannst die Sprache mitten in einer Partie wechseln, ohne einen einzigen Zug zu verlieren. Das war eine Vorgabe, die ich mir selbst gesetzt habe.</li>
+<li><b>Ein Einstellungsmenü, in das ich viel Herzblut gesteckt habe.</b> Über dreißig Optionen in fünf Registern: zwölf Tischthemen, eigene Farbwähler, neun Rückseiten, drei Kartenbilder, ein vierfarbiges Blatt, Punktesysteme, nur lösbare Spiele, Linkshänder-Layout, drei Klangcharaktere und fünf Musikstücke. Für mich muss sich ein Spiel dem Spieler anpassen — nicht umgekehrt.</li>
+</ul>
+
+<h3>Meine Signatur</h3>
+<p>Schau genau auf die Karten. Mein Name liegt als Wasserzeichen auf jeder einzelnen — auf der Vorder- wie auf der Rückseite, jederzeit, das ganze Spiel hindurch. Es ist meine Signatur auf einer Arbeit, in der viele Stunden stecken, und wie deutlich sie erscheint, entscheidest ganz allein du unter <i>Einstellungen → Karten</i>.</p>
+
+<div class="badges"><span class="badge">Eine HTML-Datei</span><span class="badge">Keine Abhängigkeiten</span><span class="badge">Läuft offline</span><span class="badge">PC · Tablet · Handy</span><span class="badge">Norsk · English · Deutsch</span><span class="badge">Unbegrenzt zurück</span><span class="badge">Lösbare Spiele</span></div>
+
+<div class="quote">Mein Maßstab war einfach: Eine Patience soll ruhig aussehen, präzise auf Berührung reagieren und leicht mitzunehmen sein. Wer alle drei schafft, hat die Arbeit ordentlich gemacht. Ich finde, mir ist es gelungen.</div>
+
+<p style="opacity:.75;font-size:12.5px">Danke, dass du meine Patience spielst.<br><b>— Rune Johansen</b></p>`
+};
+
+/* =====================================================================
+   2. INNSTILLINGER, TEMAER OG LAGRING
+   ===================================================================== */
+const THEMES = [
+ {id:"classicgreen",a:"#1b7a4b",b:"#0a3c25",ac:"#e8c46a"},
+ {id:"royalblue",   a:"#2a6ad0",b:"#0b2452",ac:"#f0d68a"},
+ {id:"midnight",    a:"#2a3550",b:"#070b14",ac:"#8fb6ff"},
+ {id:"burgundy",    a:"#8e1f3a",b:"#350a18",ac:"#e8c46a"},
+ {id:"forest",      a:"#2f7d3a",b:"#0c2e14",ac:"#cfe08a"},
+ {id:"sunset",      a:"#e0703a",b:"#4a1230",ac:"#ffd27a"},
+ {id:"graphite",    a:"#4a5560",b:"#12161b",ac:"#b9c4cf"},
+ {id:"violet",      a:"#6b3fb0",b:"#200a44",ac:"#e0b8ff"},
+ {id:"sand",        a:"#c9a86a",b:"#4a3418",ac:"#fff0c4"},
+ {id:"ocean",       a:"#128a94",b:"#04303a",ac:"#7fe3e8"},
+ {id:"norway",      a:"#ba0c2f",b:"#3a0410",ac:"#ffffff"},
+ {id:"coffee",      a:"#7b5230",b:"#2a170c",ac:"#e8c46a"}
+];
+const BACKS = ["classic","nordic","emerald","midnight","deco","carbon","rose","royal","flag"];
+
+const DEFAULTS = {
+  lang:"nb", theme:"classicgreen",
+  feltA:"#1b7a4b", feltB:"#0a3c25", accent:"#e8c46a",
+  pattern:"felt", vignette:true, night:"auto",
+  back:"classic", face:"classic", suitColor:"two",
+  size:100, round:8, wm:22, wmFoot:true,
+  draw:1, redeals:-1, scoring:"standard", winnable:false,
+  clickMove:true, autoFound:false, autoFlip:true, lefty:false,
+  showTimer:true, anim:260,
+  sound:true, vol:45, sfxTheme:"warm",
+  music:true, musicTrack:"lounge", musicVol:28,
+  haptic:true, saveGame:true, confirmNew:true
+};
+const KEY_S="rj_klondike_settings", KEY_G="rj_klondike_state", KEY_T="rj_klondike_stats";
+
+function loadJSON(k,fb){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):fb; }catch(e){ return fb; } }
+function saveJSON(k,v){ try{ localStorage.setItem(k,JSON.stringify(v)); }catch(e){} }
+
+let S = Object.assign({},DEFAULTS,loadJSON(KEY_S,{}));
+let STATS = Object.assign({played:0,won:0,best:0},loadJSON(KEY_T,{}));
+
+function T(k){ const d=I18N[S.lang]||I18N.nb; return d[k]!==undefined?d[k]:(I18N.nb[k]||k); }
+
+/* =====================================================================
+   3. KORTSTOKK OG GRAFIKK
+   ===================================================================== */
+const SUITS = ["♠","♥","♦","♣"];       // spar hjerte ruter kløver
+const SUIT_RED = [false,true,true,false];
+const RANKS = ["","A","2","3","4","5","6","7","8","9","10","J","Q","K"];
+const COURT_EMB = {11:"⚔",12:"❀",13:"♛"};   // knekt / dame / konge
+
+const PIPS = {
+ 1:[[50,50]],
+ 2:[[50,8],[50,92]],
+ 3:[[50,8],[50,50],[50,92]],
+ 4:[[22,8],[78,8],[22,92],[78,92]],
+ 5:[[22,8],[78,8],[50,50],[22,92],[78,92]],
+ 6:[[22,8],[78,8],[22,50],[78,50],[22,92],[78,92]],
+ 7:[[22,8],[78,8],[50,29],[22,50],[78,50],[22,92],[78,92]],
+ 8:[[22,8],[78,8],[50,29],[22,50],[78,50],[50,71],[22,92],[78,92]],
+ 9:[[22,6],[78,6],[22,36],[78,36],[50,50],[22,64],[78,64],[22,94],[78,94]],
+ 10:[[22,6],[78,6],[50,21],[22,36],[78,36],[22,64],[78,64],[50,79],[22,94],[78,94]]
+};
+
+function suitClass(s){
+  if(S.suitColor==="four") return ["black","red","blue","green"][s];
+  if(S.suitColor==="high") return ["black","red","orange","purple"][s];
+  return SUIT_RED[s]?"red":"black";
+}
+function wmHTML(){
+  return '<div class="wm"><span>'+DEV+'</span></div>'+
+         (S.wmFoot?'<div class="wm-foot">'+DEV+'</div>':'');
+}
+function frontHTML(c){
+  const sc=suitClass(c.s), sy=SUITS[c.s], r=RANKS[c.r];
+  let mid="";
+  if(c.r===1){
+    mid='<div class="ace '+sc+'"><div class="ring"></div><div class="ring2"></div><div class="glyph">'+sy+'</div></div>';
+  }else if(c.r>=11){
+    mid='<div class="court '+sc+'"><div class="orn"></div><div class="divider"></div>'+
+        '<div class="half t"><div class="letter">'+r+'</div><div class="emb">'+COURT_EMB[c.r]+'</div></div>'+
+        '<div class="half b"><div class="letter">'+r+'</div><div class="emb">'+COURT_EMB[c.r]+'</div></div></div>';
+  }else{
+    let p='<div class="pips '+sc+'">';
+    PIPS[c.r].forEach(function(pt){
+      p+='<span class="pip'+(pt[1]>55?' flip':'')+'" style="left:'+pt[0]+'%;top:'+pt[1]+'%">'+sy+'</span>';
+    });
+    mid=p+'</div>';
+  }
+  const minor='<div class="midsuit '+sc+'">'+sy+'</div>';
+  return '<div class="face front face-'+S.face+'">'+
+     '<div class="corner tl '+sc+'"><span class="r">'+r+'</span><span class="s">'+sy+'</span></div>'+
+     '<div class="corner br '+sc+'"><span class="r">'+r+'</span><span class="s">'+sy+'</span></div>'+
+     mid+minor+wmHTML()+'</div>';
+}
+function backHTML(){
+  return '<div class="face back bk-'+S.back+'"><div class="pat"></div><div class="frame"></div>'+
+     '<div class="mono"><b>RJ</b></div>'+wmHTML()+'</div>';
+}
+function buildCardEl(c){
+  const el=document.createElement("div");
+  el.className="card"+(c.up?"":" down");
+  el.dataset.id=c.id;
+  el.innerHTML='<div class="inner">'+frontHTML(c)+backHTML()+'</div>';
+  return el;
+}
+function rebuildAllFaces(){
+  deck.forEach(function(c){
+    if(!c.el) return;
+    c.el.querySelector(".inner").innerHTML=frontHTML(c)+backHTML();
+  });
+}
+
+/* =====================================================================
+   4. SPILLTILSTAND
+   ===================================================================== */
+const board = document.getElementById("board");
+let deck=[], byId={}, stock=[], waste=[], found=[[],[],[],[]], tab=[[],[],[],[],[],[],[]];
+let score=0, moves=0, passes=0, startTime=0, elapsed=0, running=false, won=false;
+let undoStack=[], redoStack=[], seed=0;
+let L={cw:88,ch:123,gap:14,padX:10,padY:8,topY:8,tabY:150,down:16,up:30};
+
+/* pseudotilfeldig med frø — gjør «samme utdeling» mulig */
+function rng(){ seed=(seed*1664525+1013904223)>>>0; return seed/4294967296; }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(rng()*(i+1)); const t=a[i];a[i]=a[j];a[j]=t; } return a; }
+
+function makeDeck(){
+  deck=[]; byId={};
+  for(let s=0;s<4;s++) for(let r=1;r<=13;r++){
+    const c={id:s*13+r, s:s, r:r, up:false, el:null};
+    deck.push(c); byId[c.id]=c;
+  }
+}
+
+const pileOf = {}; // id -> {type,index}
+function indexPiles(){
+  stock.forEach(function(c){ pileOf[c.id]={t:"stock",i:0}; });
+  waste.forEach(function(c){ pileOf[c.id]={t:"waste",i:0}; });
+  found.forEach(function(p,i){ p.forEach(function(c){ pileOf[c.id]={t:"found",i:i}; }); });
+  tab.forEach(function(p,i){ p.forEach(function(c){ pileOf[c.id]={t:"tab",i:i}; }); });
+}
+function pileArr(t,i){ return t==="stock"?stock:t==="waste"?waste:t==="found"?found[i]:tab[i]; }
+
+/* =====================================================================
+   5. LAYOUT
+   ===================================================================== */
+function computeLayout(){
+  const W=board.clientWidth, H=board.clientHeight;
+  const gapR=0.17;
+  let cwW=(W-16)/(7+6*gapR);
+  let chH=(H-14)/(1+0.16+1.95);
+  let cwH=chH/1.4;
+  let cw=Math.min(cwW,cwH)*(S.size/100);
+  cw=Math.max(30,Math.min(cw,cwW));
+  const ch=Math.round(cw*1.4);
+  cw=Math.round(cw);
+  const gap=Math.round(cw*gapR);
+  const totalW=7*cw+6*gap;
+  L.cw=cw; L.ch=ch; L.gap=gap;
+  L.padX=Math.round((W-totalW)/2);
+  L.topY=Math.max(4,Math.round(H*0.012));
+  L.tabY=L.topY+ch+Math.round(ch*0.16);
+  L.availH=H-L.tabY-4;
+  L.down=Math.max(5,Math.round(ch*0.135));
+  L.up=Math.max(10,Math.round(ch*0.26));
+  L.wasteFan=Math.round(cw*0.28);
+  document.documentElement.style.setProperty("--cw",cw+"px");
+  document.documentElement.style.setProperty("--ch",ch+"px");
+}
+function colX(i){ return L.padX + (S.lefty?(6-i):i)*(L.cw+L.gap); }
+
+/* returnerer {x,y} for kort nr n i en bunke */
+function pilePos(t,i,n,arr){
+  if(t==="stock") return {x:colX(0),y:L.topY};
+  if(t==="waste"){
+    const len=arr?arr.length:0;
+    const shown=Math.min(S.draw,3);
+    const k=Math.max(0,n-(len-shown));
+    const off=(k<0?0:k)*L.wasteFan*(S.lefty?-1:1);
+    return {x:colX(1)+off,y:L.topY};
+  }
+  if(t==="found") return {x:colX(3+i),y:L.topY};
+  // tableau
+  const p=arr||tab[i];
+  let d=L.down, u=L.up;
+  let need=0;
+  for(let k=1;k<p.length;k++) need += p[k-1].up?u:d;
+  const room=L.availH-L.ch;
+  if(need>room && need>0){ const f=room/need; d*=f; u*=f; }
+  let y=L.tabY;
+  for(let k=0;k<n;k++) y += p[k].up?u:d;
+  return {x:colX(i),y:Math.round(y)};
+}
+
+/* ---- felt/plassholdere ---- */
+let slots={};
+function buildSlots(){
+  Object.keys(slots).forEach(function(k){ slots[k].remove(); });
+  slots={};
+  function mk(key,ghost,cls){
+    const d=document.createElement("div");
+    d.className="slot "+(cls||"");
+    d.dataset.slot=key;
+    d.innerHTML='<div class="ghost">'+ghost+"</div>";
+    board.appendChild(d); slots[key]=d; return d;
+  }
+  mk("stock","↻","recycle");
+  mk("waste","");
+  for(let i=0;i<4;i++) mk("found"+i,SUITS[i]);
+  for(let i=0;i<7;i++) mk("tab"+i,"♠");
+  positionSlots();
+}
+function positionSlots(){
+  const set=function(el,x,y){ el.style.left=x+"px"; el.style.top=y+"px";
+    el.style.width=L.cw+"px"; el.style.height=L.ch+"px"; };
+  set(slots.stock,colX(0),L.topY);
+  set(slots.waste,colX(1),L.topY);
+  for(let i=0;i<4;i++) set(slots["found"+i],colX(3+i),L.topY);
+  for(let i=0;i<7;i++) set(slots["tab"+i],colX(i),L.tabY);
+}
+function render(anim){
+  clearHintFX();
+  computeLayout(); positionSlots();
+  let z=1;
+  function place(arr,t,i){
+    arr.forEach(function(c,n){
+      const el=c.el;
+      if(!el) return;
+      const p=pilePos(t,i,n,arr);
+      if(!anim) el.classList.add("no-anim");
+      el.style.left=p.x+"px"; el.style.top=p.y+"px";
+      el.style.zIndex=z++;
+      el.classList.toggle("down",!c.up);
+      if(!anim) void el.offsetWidth, el.classList.remove("no-anim");
+    });
+  }
+  place(stock,"stock",0);
+  place(waste,"waste",0);
+  for(let i=0;i<4;i++) place(found[i],"found",i);
+  for(let i=0;i<7;i++) place(tab[i],"tab",i);
+  slots.stock.classList.toggle("recycle",stock.length===0);
+  updateHUD();
+}
+
+/* Utdelingen: kortene flyr ut fra bunken, vifter litt og lander mykt.
+   Alle 28 legges først med baksiden opp, deretter snus de sju øverste. */
+let dealTimers=[];
+function clearDealTimers(){ dealTimers.forEach(clearTimeout); dealTimers.length=0; dealing=false; }
+function animateDeal(){
+  clearDealTimers();
+  if(S.anim<40){ if(S.autoFound) setTimeout(autoSendAces,150); return; }
+  const sx=colX(0), sy=L.topY;
+  const sp=Math.max(0.5,Math.min(1.5,S.anim/260));
+  const gap=Math.round(30*sp), fly=Math.round(340*sp), fl=Math.round(78*sp);
+  const seq=[], flips=[];
+  for(let d=0;d<7;d++) for(let j=d;j<7;j++){ if(tab[j][d]) seq.push(tab[j][d]); }
+  if(!seq.length) return;
+  dealing=true;
+  seq.forEach(function(c,k){
+    if(c.up){ c.el.classList.add("down"); flips.push(c); }
+    const fx=parseFloat(c.el.style.left)||0, fy=parseFloat(c.el.style.top)||0;
+    c.el.style.transition="none";
+    c.el.style.transform="translate("+(sx-fx).toFixed(1)+"px,"+(sy-fy).toFixed(1)+"px) rotate("+
+      (Math.random()*20-10).toFixed(1)+"deg) scale(.90)";
+    c.el.style.zIndex=400+k;
+    dealTimers.push(setTimeout(function(){
+      c.el.style.transition="transform "+fly+"ms cubic-bezier(.17,.84,.34,1.10)";
+      c.el.style.transform="";
+      SFX.land();
+    },80+k*gap));
+  });
+  dealTimers.push(setTimeout(function(){
+    flips.forEach(function(c,n){
+      dealTimers.push(setTimeout(function(){
+        c.el.classList.remove("down"); SFX.flip();
+      },n*fl));
+    });
+    dealTimers.push(setTimeout(finishDeal,flips.length*fl+300));
+  },80+seq.length*gap+fly));
+}
+
+function finishDeal(){
+  clearDealTimers();
+  deck.forEach(function(c){ if(c.el){ c.el.style.transition=""; c.el.style.transform=""; } });
+  render(false);
+  if(S.autoFound) autoSendAces();
+}
+
+/* =====================================================================
+   6. LYD
+   ===================================================================== */
+let AC=null, GRAPH=null;
+
+/* Lydgrafen bygges én gang: effekter og musikk har hver sin buss, begge
+   sendes delvis til en romklang og videre gjennom en kompressor. */
+function actx(){
+  if(AC===null){
+    try{ AC=new (window.AudioContext||window.webkitAudioContext)(); buildGraph(); }
+    catch(e){ AC=false; }
+  }
+  if(AC && AC.state==="suspended"){ try{ AC.resume(); }catch(e){} }
+  return AC;
+}
+function makeImpulse(dur,decay){
+  const n=Math.floor(AC.sampleRate*dur), b=AC.createBuffer(2,n,AC.sampleRate);
+  for(let c=0;c<2;c++){
+    const d=b.getChannelData(c);
+    for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,decay);
+  }
+  return b;
+}
+function buildGraph(){
+  const a=AC;
+  const master=a.createGain(); master.gain.value=0.92; master.connect(a.destination);
+  const comp=a.createDynamicsCompressor();
+  comp.threshold.value=-15; comp.knee.value=24; comp.ratio.value=3.2;
+  comp.attack.value=0.004; comp.release.value=0.24; comp.connect(master);
+  const sfx=a.createGain(), mus=a.createGain();
+  sfx.connect(comp); mus.connect(comp);
+  const verb=a.createConvolver(); verb.buffer=makeImpulse(2.2,2.7);
+  const vg=a.createGain(); vg.gain.value=0.85; verb.connect(vg); vg.connect(comp);
+  const sSend=a.createGain(); sSend.gain.value=0.09; sfx.connect(sSend); sSend.connect(verb);
+  const mSend=a.createGain(); mSend.gain.value=0.34; mus.connect(mSend); mSend.connect(verb);
+  const n=Math.floor(a.sampleRate*2), nb=a.createBuffer(1,n,a.sampleRate), nd=nb.getChannelData(0);
+  for(let i=0;i<n;i++) nd[i]=Math.random()*2-1;
+  GRAPH={master:master,comp:comp,sfx:sfx,mus:mus,verb:verb,noise:nb};
+  applyVolumes(0);
+}
+function setG(par,v,ramp){
+  const t=AC.currentTime;
+  try{
+    par.cancelScheduledValues(t);
+    par.setValueAtTime(par.value,t);
+    par.linearRampToValueAtTime(v,t+(ramp===undefined?0.08:ramp));
+  }catch(e){ par.value=v; }
+}
+function applyVolumes(ramp){
+  if(!AC||!GRAPH) return;
+  setG(GRAPH.sfx.gain, S.sound?(S.vol/100)*0.85:0, ramp);
+  setG(GRAPH.mus.gain, S.music?(S.musicVol/100)*0.40:0, ramp);
+}
+
+/* ---- lydtema: varm, klar eller dempet ---- */
+function TH(){
+  if(S.sfxTheme==="crisp") return {w:"square",  b:1.35, g:1.00, n:0.95};
+  if(S.sfxTheme==="soft")  return {w:"sine",    b:0.70, g:0.66, n:0.55};
+  return                          {w:"triangle",b:1.00, g:0.90, n:1.00};
+}
+
+/* ---- to grunnstemmer: oscillator og filtrert støy ---- */
+function vOsc(t,freq,dur,o){
+  const a=actx(); if(!a||!GRAPH) return;
+  o=o||{};
+  const osc=a.createOscillator(), g=a.createGain();
+  osc.type=o.type||"triangle";
+  osc.frequency.setValueAtTime(Math.max(20,freq),t);
+  if(o.to) osc.frequency.exponentialRampToValueAtTime(Math.max(20,o.to),t+dur);
+  if(o.detune) osc.detune.value=o.detune;
+  const peak=Math.max(0.0004,(o.gain===undefined?0.16:o.gain));
+  const atk=o.atk===undefined?0.006:o.atk;
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(peak,t+atk);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  let tail=g;
+  if(o.filter){
+    const f=a.createBiquadFilter();
+    f.type=o.ftype||"lowpass";
+    f.frequency.setValueAtTime(o.filter,t);
+    if(o.filterTo) f.frequency.exponentialRampToValueAtTime(Math.max(40,o.filterTo),t+dur);
+    f.Q.value=o.q||1;
+    g.connect(f); tail=f;
+  }
+  osc.connect(g); tail.connect(o.bus||GRAPH.sfx);
+  osc.start(t); osc.stop(t+dur+0.06);
+}
+function vNoise(t,dur,o){
+  const a=actx(); if(!a||!GRAPH) return;
+  o=o||{};
+  const src=a.createBufferSource(); src.buffer=GRAPH.noise;
+  src.playbackRate.value=o.rate||1;
+  const f=a.createBiquadFilter();
+  f.type=o.ftype||"bandpass";
+  f.frequency.setValueAtTime(Math.max(40,o.freq||1200),t);
+  if(o.to) f.frequency.exponentialRampToValueAtTime(Math.max(40,o.to),t+dur);
+  f.Q.value=o.q||0.9;
+  const g=a.createGain();
+  const peak=Math.max(0.0004,(o.gain===undefined?0.12:o.gain));
+  g.gain.setValueAtTime(0.0001,t);
+  g.gain.exponentialRampToValueAtTime(peak,t+(o.atk||0.004));
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  src.connect(f); f.connect(g); g.connect(o.bus||GRAPH.sfx);
+  try{ src.start(t,Math.random()*1.4,dur+0.06); }catch(e){ src.start(t); }
+  src.stop(t+dur+0.07);
+}
+function mf(m){ return 440*Math.pow(2,(m-69)/12); }
+/* bakoverkompatibel enkeltone */
+function tone(f,dur,type,vol,slide){ const a=actx(); if(!a) return; vOsc(a.currentTime,f,dur||0.1,{type:type,gain:vol,to:slide}); }
+
+/* =====================================================================
+   LYDEFFEKTER — én for hver handling i spillet
+   ===================================================================== */
+const SFX={
+  /* liten klikkelyd i menyene */
+  ui:function(){
+    const a=actx(); if(!a) return; const th=TH(), t=a.currentTime;
+    vNoise(t,0.026,{freq:3400*th.b,ftype:"highpass",gain:0.040*th.n});
+    vOsc(t,1180*th.b,0.045,{type:th.w,gain:0.030*th.g,to:1500*th.b});
+  },
+  /* kortet løftes */
+  pick:function(){
+    const a=actx(); if(!a) return; const th=TH(), t=a.currentTime;
+    vNoise(t,0.070,{freq:1500*th.b,to:820,gain:0.055*th.n,q:0.8});
+    vOsc(t,420,0.05,{type:"sine",gain:0.022*th.g,to:560});
+  },
+  /* kortet legges ned på bordet */
+  place:function(){
+    const a=actx(); if(!a) return; const th=TH(), t=a.currentTime;
+    const r=0.94+Math.random()*0.12;
+    vNoise(t,0.115,{freq:1900*th.b*r,to:400,gain:0.115*th.n,q:0.7});
+    vOsc(t+0.008,148*r,0.13,{type:"sine",gain:0.085*th.g,to:92,filter:900});
+    vNoise(t+0.030,0.055,{freq:900*th.b,to:300,gain:0.045*th.n,q:1.2});
+  },
+  /* kortet lander mykt under utdelingen */
+  land:function(){
+    const a=actx(); if(!a) return; const th=TH(), t=a.currentTime;
+    const r=0.90+Math.random()*0.20;
+    vNoise(t,0.075,{freq:1500*th.b*r,to:380,gain:0.070*th.n,q:0.8});
+    vOsc(t+0.006,132*r,0.10,{type:"sine",gain:0.050*th.g,to:88,filter:800});
+  },
+  /* kortet snus */
+  flip:function(){
+    const a=actx(); if(!a) return; const th=TH(), t=a.currentTime;
+    const r=0.95+Math.random()*0.1;
+    vNoise(t,0.045,{freq:2800*th.b*r,to:1500,gain:0.075*th.n,ftype:"highpass"});
+    vOsc(t+0.022,520*r,0.075,{type:th.w,gain:0.038*th.g,to:800});
+    vNoise(t+0.055,0.05,{freq:1400*th.b,to:600,gain:0.05*th.n,q:0.9});
+  },
+  /* kort trekkes fra bunken */
+  draw:function(n){
+    const a=actx(); if(!a) return; const th=TH(), t=a.currentTime;
+    const k=Math.max(1,Math.min(n||1,3));
+    for(let i=0;i<k;i++){
+      const o=i*0.062, r=0.9+Math.random()*0.2;
+      vNoise(t+o,0.07,{freq:2100*th.b*r,to:900,gain:0.085*th.n,q:0.8});
+      vOsc(t+o+0.012,300*r,0.06,{type:"sine",gain:0.030*th.g,to:190});
+    }
+  },
+  /* hele bunken deles ut */
+  deal:function(){
+    const a=actx(); if(!a) return; const th=TH(), t=a.currentTime;
+    for(let i=0;i<9;i++){
+      const o=i*0.038+Math.random()*0.010, r=0.85+Math.random()*0.3;
+      vNoise(t+o,0.050,{freq:2050*th.b*r,to:880,gain:0.052*th.n,q:0.9});
+    }
+    vOsc(t+0.36,196,0.14,{type:"sine",gain:0.042*th.g,to:124});
+  },
+  /* bunken stokkes om igjen */
+  recycle:function(){
+    const a=actx(); if(!a) return; const th=TH(), t=a.currentTime;
+    vNoise(t,0.30,{freq:420,to:2600*th.b,gain:0.075*th.n,q:0.7});
+    vNoise(t+0.16,0.28,{freq:2400*th.b,to:380,gain:0.070*th.n,q:0.7});
+    vOsc(t+0.30,240,0.14,{type:"sine",gain:0.045*th.g,to:150});
+  },
+  /* kort hjem på grunnbunken — tonen stiger med kortverdien */
+  found:function(rank){
+    const a=actx(); if(!a) return; const th=TH(), t=a.currentTime;
+    const r=Math.max(1,Math.min(rank||1,13));
+    const base=mf(71+r);
+    vNoise(t,0.09,{freq:1700*th.b,to:520,gain:0.075*th.n,q:0.8});
+    vOsc(t+0.005,base,0.42,{type:"sine",gain:0.115*th.g,atk:0.004,filter:5200});
+    vOsc(t+0.010,base*2,0.30,{type:"sine",gain:0.045*th.g,atk:0.004});
+    vOsc(t+0.055,base*1.5,0.34,{type:"sine",gain:0.050*th.g,atk:0.004});
+    if(r===13){ vOsc(t+0.16,base*2,0.5,{type:"sine",gain:0.06*th.g,atk:0.01}); }
+  },
+  /* ulovlig trekk */
+  bad:function(){
+    const a=actx(); if(!a) return; const th=TH(), t=a.currentTime;
+    vOsc(t,168,0.19,{type:"sawtooth",gain:0.085*th.g,to:96,filter:760,filterTo:220,q:2});
+    vOsc(t+0.045,132,0.15,{type:"sawtooth",gain:0.05*th.g,to:84,filter:520,filterTo:180,q:2});
+  },
+  /* angre og gjenta */
+  undo:function(){
+    const a=actx(); if(!a) return; const th=TH(), t=a.currentTime;
+    vNoise(t,0.10,{freq:1800*th.b,to:700,gain:0.05*th.n,q:0.9});
+    vOsc(t,660,0.16,{type:th.w,gain:0.065*th.g,to:392,filter:3000});
+  },
+  redo:function(){
+    const a=actx(); if(!a) return; const th=TH(), t=a.currentTime;
+    vNoise(t,0.10,{freq:900,to:1900*th.b,gain:0.05*th.n,q:0.9});
+    vOsc(t,392,0.16,{type:th.w,gain:0.065*th.g,to:660,filter:3000});
+  },
+  /* hint */
+  hint:function(){
+    const a=actx(); if(!a) return; const th=TH(), t=a.currentTime;
+    vOsc(t,     mf(81),0.30,{type:"sine",gain:0.075*th.g,atk:0.005});
+    vOsc(t+0.10,mf(88),0.34,{type:"sine",gain:0.065*th.g,atk:0.005});
+    vNoise(t,0.06,{freq:5200,ftype:"highpass",gain:0.030*th.n});
+  },
+  /* bryter i innstillingene */
+  toggle:function(on){
+    const a=actx(); if(!a) return; const th=TH(), t=a.currentTime;
+    vOsc(t,on?520:660,0.07,{type:th.w,gain:0.055*th.g,to:on?780:420});
+    vNoise(t,0.03,{freq:3000*th.b,ftype:"highpass",gain:0.035*th.n});
+  },
+  /* kabalen er låst — en rolig, nedadgående beskjed, ikke en straff */
+  dead:function(){
+    const a=actx(); if(!a) return; const th=TH(), t=a.currentTime;
+    vOsc(t,     mf(69),0.34,{type:"sine",gain:0.085*th.g,atk:0.010,filter:3000});
+    vOsc(t+0.16,mf(64),0.40,{type:"sine",gain:0.080*th.g,atk:0.010,filter:2600});
+    vOsc(t+0.34,mf(57),0.60,{type:"triangle",gain:0.070*th.g,atk:0.014,filter:1800});
+    vNoise(t+0.34,0.30,{freq:900,to:260,gain:0.030*th.n,q:0.8});
+  },
+  /* seiersfanfare */
+  win:function(){
+    const a=actx(); if(!a) return; const th=TH(), t=a.currentTime;
+    duckMusic(4.2);
+    [72,76,79,84,88].forEach(function(m,i){
+      const o=t+i*0.135;
+      vOsc(o,mf(m),0.85,{type:"sine",gain:0.115*th.g,atk:0.006,filter:6000});
+      vOsc(o+0.004,mf(m+12),0.45,{type:"sine",gain:0.040*th.g,atk:0.006});
+      vNoise(o,0.05,{freq:6000,ftype:"highpass",gain:0.030*th.n});
+    });
+    [60,64,67,72].forEach(function(m){
+      vOsc(t+0.70,mf(m),2.4,{type:"triangle",gain:0.055*th.g,atk:0.14,filter:2600});
+    });
+    for(let i=0;i<16;i++){
+      vNoise(t+0.8+Math.random()*2.0,0.09,{freq:3000+Math.random()*5000,ftype:"highpass",gain:0.028*th.n});
+    }
+  }
+};
+function buzz(ms){ if(S.haptic && navigator.vibrate) try{ navigator.vibrate(ms||12); }catch(e){} }
+
+/* =====================================================================
+   BAKGRUNNSMUSIKK — fem stykker, satt sammen tone for tone i nettleseren
+   ===================================================================== */
+function mPluck(t,m,dur,g){ vOsc(t,mf(m),dur,{bus:GRAPH.mus,type:"triangle",gain:g,atk:0.008,filter:2600,filterTo:900}); }
+function mPad(t,m,dur,g){
+  vOsc(t,mf(m),dur,{bus:GRAPH.mus,type:"sawtooth",gain:g,atk:dur*0.35,detune:-6,filter:900,filterTo:600,q:0.8});
+  vOsc(t,mf(m),dur,{bus:GRAPH.mus,type:"sawtooth",gain:g*0.7,atk:dur*0.4,detune:7,filter:820,filterTo:520,q:0.8});
+}
+function mBell(t,m,dur,g){
+  vOsc(t,mf(m),dur,{bus:GRAPH.mus,type:"sine",gain:g,atk:0.004,filter:5200});
+  vOsc(t,mf(m+12),dur*0.55,{bus:GRAPH.mus,type:"sine",gain:g*0.35,atk:0.004});
+}
+function mBass(t,m,dur,g){
+  vOsc(t,mf(m),dur,{bus:GRAPH.mus,type:"sine",gain:g,atk:0.012,filter:420});
+  vOsc(t,mf(m),dur*0.5,{bus:GRAPH.mus,type:"triangle",gain:g*0.30,atk:0.012,filter:700});
+}
+function mHat(t,g){ vNoise(t,0.032,{bus:GRAPH.mus,freq:8200,ftype:"highpass",gain:g}); }
+function mBrush(t,g){ vNoise(t,0.10,{bus:GRAPH.mus,freq:2600,to:1500,gain:g,q:0.7}); }
+function mKick(t,g){ vOsc(t,118,0.19,{bus:GRAPH.mus,type:"sine",gain:g,to:44,atk:0.005}); }
+function pick(arr){ return arr[(Math.random()*arr.length)|0]; }
+
+const TRACKS={
+  /* Kaffebar — myk jazz med gåbass og børstet komp */
+  lounge:{bpm:96,beats:4,div:8,swing:0.055,
+    prog:[{r:48,ch:[60,64,67,71]},{r:45,ch:[57,60,64,67]},{r:50,ch:[62,65,69,72]},{r:43,ch:[59,62,65,67]}],
+    play:function(s,bar,t,spb){
+      const c=this.prog[bar%4];
+      if(s===0) mBass(t,c.r,spb*0.9,0.15);
+      if(s===4) mBass(t,c.r+7,spb*0.8,0.12);
+      if(s===6) mBass(t,c.r+5,spb*0.5,0.09);
+      if(s===2||s===6) c.ch.forEach(function(m,i){ mPluck(t+i*0.012,m+(i>2?0:12),spb*1.1,0.055); });
+      if(s%2===0) mHat(t,0.030); else mHat(t,0.016);
+      if(s===4) mBrush(t,0.045);
+      if(s===5&&Math.random()<0.4) mBell(t,pick([72,74,76,79,81]),spb*1.2,0.055);
+    }},
+
+  /* Nordisk ro — lange flater og enkelte klokketoner */
+  nordisk:{bpm:54,beats:4,div:8,swing:0,
+    prog:[{r:45,ch:[57,60,64]},{r:41,ch:[53,57,60]},{r:48,ch:[55,60,64]},{r:43,ch:[55,59,62]}],
+    play:function(s,bar,t,spb){
+      const c=this.prog[bar%4];
+      if(s===0){
+        c.ch.forEach(function(m,i){ mPad(t+i*0.03,m,spb*3.9,0.052); });
+        mBass(t,c.r-12,spb*3.6,0.10);
+      }
+      if((s===3||s===6)&&Math.random()<0.42) mBell(t,pick([69,72,74,76,79,81]),spb*2.2,0.060);
+      if(s===4&&Math.random()<0.22) mBell(t,pick([84,86,88]),spb*1.6,0.030);
+    }},
+
+  /* Kabalvals — rolig tretakt */
+  vals:{bpm:132,beats:3,div:6,swing:0,
+    prog:[{r:48,ch:[60,64,67]},{r:43,ch:[59,62,67]},{r:45,ch:[57,60,64]},{r:41,ch:[57,60,65]}],
+    play:function(s,bar,t,spb){
+      const c=this.prog[bar%4];
+      if(s===0){ mBass(t,c.r-12,spb*0.9,0.15); }
+      if(s===2||s===4){ c.ch.forEach(function(m,i){ mPluck(t+i*0.010,m,spb*0.75,0.050); }); }
+      if(s===0&&Math.random()<0.5) mBell(t,pick([72,76,79,81]),spb*1.4,0.055);
+      if(s===3&&Math.random()<0.25) mBell(t,pick([74,76,79]),spb*0.9,0.035);
+    }},
+
+  /* Spilledåse — brutte akkorder på klokkespill */
+  spilledaase:{bpm:88,beats:4,div:8,swing:0,
+    prog:[{r:48,ch:[60,64,67,72]},{r:45,ch:[57,60,64,69]},{r:41,ch:[53,57,60,65]},{r:43,ch:[55,59,62,67]}],
+    pat:[0,1,2,3,2,3,1,2],
+    play:function(s,bar,t,spb){
+      const c=this.prog[bar%4];
+      const m=c.ch[this.pat[s%8]]+(bar%2?12:0);
+      mBell(t,m,spb*1.5,0.062);
+      if(s===0){ mBass(t,c.r-12,spb*3.4,0.075); mPad(t,c.ch[0],spb*3.6,0.026); }
+      if(s===4&&Math.random()<0.3) mBell(t,c.ch[0]+24,spb*1.1,0.026);
+    }},
+
+  /* Lo-fi kveld — dempet komp med rolig puls */
+  lofi:{bpm:74,beats:4,div:8,swing:0.04,
+    prog:[{r:41,ch:[53,57,60,64]},{r:40,ch:[52,55,59,62]},{r:38,ch:[50,53,57,60]},{r:36,ch:[48,52,55,59]}],
+    play:function(s,bar,t,spb){
+      const c=this.prog[bar%4];
+      if(s===0||s===5) mKick(t,0.16);
+      if(s===4) mBrush(t,0.055);
+      if(s%2===1) mHat(t,0.020);
+      if(s===0){ c.ch.forEach(function(m,i){ mPad(t+i*0.02,m,spb*3.8,0.042); }); mBass(t,c.r-12,spb*1.8,0.13); }
+      if(s===4) mBass(t,c.r-5,spb*1.2,0.09);
+      if((s===3||s===6)&&Math.random()<0.35) mBell(t,pick([64,67,69,72,74]),spb*1.6,0.042);
+    }}
+};
+const TRACK_IDS=["lounge","nordisk","vals","spilledaase","lofi"];
+
+let MUS={timer:0,step:0,bar:0,next:0,id:""};
+function musicSchedule(){
+  const a=actx(); if(!a||!GRAPH){ return; }
+  const T=TRACKS[S.musicTrack]||TRACKS.lounge;
+  if(MUS.id!==S.musicTrack){ MUS.id=S.musicTrack; MUS.step=0; MUS.bar=0; MUS.next=a.currentTime+0.08; }
+  const spb=60/T.bpm;
+  const stepDur=spb*T.beats/T.div;
+  let guard=0;
+  while(MUS.next<a.currentTime+0.35 && guard++<64){
+    const sw=(T.swing&&MUS.step%2===1)?spb*T.swing:0;
+    try{ T.play(MUS.step,MUS.bar,MUS.next+sw,spb); }catch(e){}
+    MUS.next+=stepDur; MUS.step++;
+    if(MUS.step>=T.div){ MUS.step=0; MUS.bar++; }
+  }
+}
+function musicStart(){
+  if(!S.music) return;
+  const a=actx(); if(!a) return;
+  applyVolumes(0.6);
+  if(MUS.timer) return;
+  MUS.id=""; MUS.next=a.currentTime+0.1;
+  musicSchedule();
+  MUS.timer=setInterval(musicSchedule,40);
+}
+function musicStop(fade){
+  if(AC&&GRAPH) setG(GRAPH.mus.gain,0,fade===undefined?0.5:fade);
+  clearInterval(MUS.timer); MUS.timer=0;
+}
+function musicRestart(){
+  const was=!!MUS.timer;
+  clearInterval(MUS.timer); MUS.timer=0;
+  MUS.id=""; MUS.step=0; MUS.bar=0;
+  if(S.music){ musicStart(); } else if(was){ musicStop(); }
+}
+function duckMusic(sec){
+  if(!AC||!GRAPH||!S.music) return;
+  setG(GRAPH.mus.gain,(S.musicVol/100)*0.12,0.3);
+  clearTimeout(duckMusic.t);
+  duckMusic.t=setTimeout(function(){ applyVolumes(1.2); },(sec||3)*1000);
+}
+
+/* =====================================================================
+   7. REGLER
+   ===================================================================== */
+function isRed(c){ return SUIT_RED[c.s]; }
+function topOf(a){ return a.length?a[a.length-1]:null; }
+
+function canToFoundation(c,fi){
+  const p=found[fi], t=topOf(p);
+  if(!t) return c.r===1;
+  return t.s===c.s && c.r===t.r+1;
+}
+function foundationFor(c){
+  for(let i=0;i<4;i++) if(canToFoundation(c,i)) return i;
+  return -1;
+}
+function canToTableau(c,ti){
+  const t=topOf(tab[ti]);
+  if(!t) return c.r===13;
+  return t.up && isRed(t)!==isRed(c) && c.r===t.r-1;
+}
+/* Kortene som kan flyttes sammen med c */
+function runFrom(c){
+  const loc=pileOf[c.id];
+  if(!loc) return null;
+  if(loc.t==="waste") return topOf(waste)===c?[c]:null;
+  if(loc.t==="found") return topOf(found[loc.i])===c?[c]:null;
+  if(loc.t==="stock") return null;
+  const p=tab[loc.i], k=p.indexOf(c);
+  if(k<0||!c.up) return null;
+  for(let j=k;j<p.length-1;j++){
+    const a=p[j],b=p[j+1];
+    if(!b.up || isRed(a)===isRed(b) || b.r!==a.r-1) return null;
+  }
+  return p.slice(k);
+}
+
+/* =====================================================================
+   8. ØYEBLIKKSBILDE / ANGRE
+   ===================================================================== */
+function snapshot(){
+  return {
+    st:stock.map(function(c){return c.id;}),
+    wa:waste.map(function(c){return c.id;}),
+    fo:found.map(function(p){return p.map(function(c){return c.id;});}),
+    ta:tab.map(function(p){return p.map(function(c){return c.id;});}),
+    up:deck.map(function(c){return c.up?1:0;}),
+    sc:score, mv:moves, ps:passes, el:elapsed, sd:seed
+  };
+}
+function restore(s){
+  const m=function(a){ return a.map(function(id){ return byId[id]; }); };
+  stock=m(s.st); waste=m(s.wa);
+  found=s.fo.map(m); tab=s.ta.map(m);
+  deck.forEach(function(c,i){ c.up=!!s.up[i]; });
+  score=s.sc; moves=s.mv; passes=s.ps; seed=s.sd;
+  indexPiles(); render(true);
+}
+function pushUndo(){
+  undoStack.push(snapshot());
+  if(undoStack.length>600) undoStack.shift();
+  redoStack.length=0;
+  updateHUD();
+}
+function undo(){
+  if(!undoStack.length){ toast(T("t.undo")); return; }
+  redoStack.push(snapshot());
+  restore(undoStack.pop());
+  deadShown=false;
+  SFX.undo(); persist();
+}
+function redo(){
+  if(!redoStack.length){ toast(T("t.redo")); return; }
+  undoStack.push(snapshot());
+  restore(redoStack.pop());
+  deadShown=false;
+  SFX.redo(); persist();
+}
+
+/* =====================================================================
+   9. TREKK
+   ===================================================================== */
+function addScore(n){
+  if(S.scoring==="none") return;
+  score+=n;
+  if(S.scoring==="standard" && score<0) score=0;
+}
+function startClock(){ if(!running){ running=true; startTime=Date.now()-elapsed*1000; } }
+
+/* Ren tilstandsendring uten tegning — brukes av løseren */
+function rawMove(cards,toT,toI){
+  const from=pileOf[cards[0].id];
+  const src=pileArr(from.t,from.i), dst=pileArr(toT,toI);
+  cards.forEach(function(c){ const k=src.indexOf(c); if(k>=0) src.splice(k,1); });
+  cards.forEach(function(c){ dst.push(c); c.up=true; });
+  if(from.t==="tab"){ const t=topOf(tab[from.i]); if(t&&!t.up) t.up=true; }
+  indexPiles();
+}
+
+function moveCards(cards,toT,toI,silent){
+  const from=pileOf[cards[0].id];
+  const src=pileArr(from.t,from.i);
+  const dst=pileArr(toT,toI);
+  cards.forEach(function(c){ const k=src.indexOf(c); if(k>=0) src.splice(k,1); });
+  cards.forEach(function(c){ dst.push(c); c.up=true; });
+  // poeng
+  if(S.scoring==="standard"){
+    if(toT==="found") addScore(10);
+    else if(from.t==="waste"&&toT==="tab") addScore(5);
+    else if(from.t==="found"&&toT==="tab") addScore(-15);
+  }else if(S.scoring==="vegas"){
+    if(toT==="found") addScore(5);
+    else if(from.t==="found") addScore(-5);
+  }
+  // snu kortet som blir liggende
+  if(from.t==="tab" && S.autoFlip){
+    const p=tab[from.i], t=topOf(p);
+    if(t && !t.up){ t.up=true; if(S.scoring==="standard") addScore(5); SFX.flip(); }
+  }
+  moves++;
+  indexPiles(); render(true);
+  if(!silent){ toT==="found"?SFX.found(cards[0].r):SFX.place(); buzz(10); }
+  persist();
+  checkWin();
+  if(!silent) setTimeout(checkDead,60);
+  return true;
+}
+
+function tryMove(cards,toT,toI){
+  if(!cards||!cards.length) return false;
+  const c=cards[0];
+  if(toT==="found"){
+    if(cards.length>1||!canToFoundation(c,toI)) return false;
+  }else if(toT==="tab"){
+    if(!canToTableau(c,toI)) return false;
+  }else return false;
+  const from=pileOf[c.id];
+  if(from.t===toT && from.i===toI) return false;
+  startClock(); pushUndo(); moveCards(cards,toT,toI);
+  return true;
+}
+
+/* Ett trykk: finn beste plass */
+function smartMove(c){
+  const run=runFrom(c);
+  if(!run) return false;
+  const from=pileOf[c.id];
+  if(run.length===1){
+    const fi=foundationFor(c);
+    if(fi>=0 && from.t!=="found") { return tryMove(run,"found",fi); }
+  }
+  // tableau: foretrekk en bunke som ikke er tom
+  let empty=-1;
+  for(let i=0;i<7;i++){
+    if(from.t==="tab"&&from.i===i) continue;
+    if(!tab[i].length){ if(empty<0) empty=i; continue; }
+    if(canToTableau(c,i)) return tryMove(run,"tab",i);
+  }
+  if(c.r===13 && empty>=0){
+    // flytt bare konge til tom plass om den ikke allerede ligger nederst i en kolonne
+    if(!(from.t==="tab" && tab[from.i][0]===c)) return tryMove(run,"tab",empty);
+  }
+  if(run.length===1 && from.t!=="found"){
+    const fi=foundationFor(c);
+    if(fi>=0) return tryMove(run,"found",fi);
+  }
+  return false;
+}
+
+function drawStock(){
+  startClock();
+  if(stock.length){
+    pushUndo();
+    const n=Math.min(S.draw,stock.length);
+    for(let i=0;i<n;i++){ const c=stock.pop(); c.up=true; waste.push(c); }
+    moves++; indexPiles(); render(true); SFX.draw(n); buzz(8); persist();
+    if(S.autoFound) setTimeout(autoSendAces,220);
+    setTimeout(checkDead,60);
+    return true;
+  }
+  if(!waste.length) return false;
+  if(S.redeals>=0 && passes>=S.redeals){ toast(T("t.norecycle")); SFX.bad(); return false; }
+  pushUndo();
+  passes++;
+  while(waste.length){ const c=waste.pop(); c.up=false; stock.push(c); }
+  if(S.scoring==="standard" && S.draw===1) addScore(-100);
+  moves++; indexPiles(); render(true); SFX.recycle(); persist();
+  setTimeout(checkDead,60);
+  return true;
+}
+
+function autoSendAces(){
+  let did=false;
+  const cands=[topOf(waste)].concat(tab.map(topOf)).filter(Boolean);
+  for(const c of cands){
+    if(c.r<=2){
+      const fi=foundationFor(c);
+      if(fi>=0){ const r=runFrom(c); if(r&&r.length===1){ tryMove(r,"found",fi); did=true; break; } }
+    }
+  }
+  if(did) setTimeout(autoSendAces,200);
+}
+
+/* =====================================================================
+   10. HINT
+   ===================================================================== */
+function findMoves(){
+  const out=[];
+  const tops=[];
+  if(waste.length) tops.push(topOf(waste));
+  for(let i=0;i<7;i++) if(tab[i].length && topOf(tab[i]).up) tops.push(topOf(tab[i]));
+  // til grunnbunke
+  tops.forEach(function(c){
+    const fi=foundationFor(c);
+    if(fi>=0) out.push({c:c,t:"found",i:fi,w:100});
+  });
+  // kolonne til kolonne — hver eneste gyldige delsekvens, ikke bare den øverste
+  for(let i=0;i<7;i++){
+    const p=tab[i];
+    let first=-1;
+    for(let k=0;k<p.length;k++) if(p[k].up){ first=k; break; }
+    if(first<0) continue;
+    for(let k=first;k<p.length;k++){
+      const c=p[k];
+      const run=runFrom(c); if(!run) continue;
+      const hidden = k>0 && !p[k-1].up;
+      const delvis = k>first;
+      for(let j=0;j<7;j++){
+        if(j===i) continue;
+        if(!tab[j].length){
+          if(c.r===13 && k>0) out.push({c:c,t:"tab",i:j,w:hidden?60:20});
+        }else if(canToTableau(c,j)){
+          out.push({c:c,t:"tab",i:j,w:hidden?80:(k===0?15:(delvis?28:40))});
+        }
+      }
+    }
+  }
+  // avlegg til kolonne
+  if(waste.length){
+    const c=topOf(waste);
+    for(let j=0;j<7;j++) if(canToTableau(c,j)) out.push({c:c,t:"tab",i:j,w:tab[j].length?75:65});
+  }
+  out.sort(function(a,b){ return b.w-a.w; });
+  return out;
+}
+/* =====================================================================
+   ER KABALEN LÅST?
+
+   En kabal kan være tapt lenge før bunken er tom: kortene i bunken kan
+   godt være mange, men hvis ingen av dem passer noe sted — og ingenting
+   på bordet kan flyttes — er det ingen vei videre. Her regner vi det ut
+   i stedet for å la spilleren bla gjennom bunken forgjeves.
+   ===================================================================== */
+
+/* Hvilke kort kan i det hele tatt komme øverst i avlegget hvis vi blar
+   gjennom bunken så mange ganger reglene tillater? */
+function reachableStock(){
+  const out=[];
+  let st=stock.slice(), wa=waste.slice(), pass=passes;
+  const sett=Object.create(null);
+  let guard=0;
+  for(;;){
+    if(++guard>500) break;
+    const key=st.length+","+wa.length+","+(st.length?st[st.length-1].id:0);
+    if(sett[key]) break;
+    sett[key]=1;
+    if(st.length){
+      const n=Math.min(S.draw,st.length);
+      for(let i=0;i<n;i++) wa.push(st.pop());
+      out.push(wa[wa.length-1]);
+    }else if(wa.length && (S.redeals<0 || pass<S.redeals)){
+      pass++;
+      while(wa.length) st.push(wa.pop());
+    }else break;
+  }
+  return out;
+}
+function playableSomewhere(c){
+  if(foundationFor(c)>=0) return true;
+  for(let j=0;j<7;j++) if(canToTableau(c,j)) return true;
+  return false;
+}
+/* Siste utvei: kan et kort hentet ned fra en grunnbunke låse opp noe? */
+function unlockFromFoundation(){
+  for(let i=0;i<4;i++){
+    const c=topOf(found[i]); if(!c) continue;
+    for(let j=0;j<7;j++){
+      if(!canToTableau(c,j)) continue;
+      const foer=snapshot();
+      rawMove([c],"tab",j);
+      let nytte=false;
+      const ms=findMoves();
+      for(let q=0;q<ms.length;q++){ if(ms[q].c!==c){ nytte=true; break; } }
+      if(!nytte){
+        const r=reachableStock();
+        for(let q=0;q<r.length;q++){ if(playableSomewhere(r[q])){ nytte=true; break; } }
+      }
+      restoreQuiet(foer);
+      if(nytte) return true;
+    }
+  }
+  return false;
+}
+/* true så lenge det finnes en vei videre */
+function movesLeft(){
+  if(findMoves().length) return true;
+  const r=reachableStock();
+  for(let i=0;i<r.length;i++) if(playableSomewhere(r[i])) return true;
+  return unlockFromFoundation();
+}
+
+let deadShown=false;
+function checkDead(){
+  if(won||autoRunning||dealing||searching) return;
+  if(movesLeft()){ deadShown=false; return; }
+  if(deadShown) return;
+  deadShown=true;
+  showDead();
+}
+function showDead(){
+  const igjen=stock.length+waste.length;
+  const sub=document.getElementById("deadSub");
+  let txt=T("dead.body")+" ";
+  txt += igjen ? T("dead.stock").replace("{n}",igjen) : T("dead.nostock");
+  sub.textContent=txt;
+  document.getElementById("deadTip").textContent=T("dead.tip");
+  document.getElementById("bDeadUndo").disabled=!undoStack.length;
+  SFX.dead(); buzz(40);
+  openOverlay("deadbox");
+}
+
+let hintIdx=0, hintFX=null, hintFXT=0;
+function ensureHintSvg(){
+  if(hintFX&&hintFX.parentNode) return hintFX;
+  hintFX=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  hintFX.setAttribute("id","hintfx");
+  board.appendChild(hintFX);
+  return hintFX;
+}
+function clearHintFX(){
+  clearTimeout(hintFXT);
+  if(hintFX){ hintFX.innerHTML=""; hintFX.classList.remove("fade"); }
+}
+/* Tegner en stiplet bue med pilspiss fra kortet til der det kan legges */
+function drawHintPath(card,t,i){
+  const svg=ensureHintSvg(); svg.innerHTML=""; svg.classList.remove("fade");
+  const x1=parseFloat(card.el.style.left)+L.cw/2;
+  const y1=parseFloat(card.el.style.top)+L.ch/2;
+  let x2,y2;
+  if(t==="found"){ x2=colX(3+i)+L.cw/2; y2=L.topY+L.ch/2; }
+  else{ const p=pilePos("tab",i,tab[i].length,tab[i]); x2=p.x+L.cw/2; y2=p.y+L.ch/2; }
+  const dx=x2-x1, dy=y2-y1, len=Math.sqrt(dx*dx+dy*dy)||1;
+  // kontrollpunkt vinkelrett på linjen gir en myk bue
+  const bow=Math.min(90,len*0.26);
+  const cx=(x1+x2)/2 - (dy/len)*bow, cy=(y1+y2)/2 + (dx/len)*bow;
+  // stopp litt før målet, så pilspissen får plass
+  const tx=x2-cx, ty=y2-cy, tl=Math.sqrt(tx*tx+ty*ty)||1;
+  const ux=tx/tl, uy=ty/tl;
+  const ex=x2-ux*16, ey=y2-uy*16;
+  const d="M "+x1.toFixed(1)+" "+y1.toFixed(1)+" Q "+cx.toFixed(1)+" "+cy.toFixed(1)+" "+ex.toFixed(1)+" "+ey.toFixed(1);
+  const mk=function(tag,cls,attrs){
+    const e=document.createElementNS("http://www.w3.org/2000/svg",tag);
+    e.setAttribute("class",cls);
+    Object.keys(attrs).forEach(function(k){ e.setAttribute(k,attrs[k]); });
+    svg.appendChild(e); return e;
+  };
+  mk("path","hp-glow",{d:d});
+  mk("path","hp",{d:d});
+  mk("circle","hs",{cx:x1,cy:y1,r:Math.max(6,L.cw*0.09)});
+  const px=-uy, py=ux, w=Math.max(7,L.cw*0.105);
+  mk("polygon","hh",{points:
+    x2.toFixed(1)+","+y2.toFixed(1)+" "+
+    (ex+px*w).toFixed(1)+","+(ey+py*w).toFixed(1)+" "+
+    (ex-px*w).toFixed(1)+","+(ey-py*w).toFixed(1)});
+  hintFXT=setTimeout(function(){ if(hintFX) hintFX.classList.add("fade"); },2700);
+}
+function hint(){
+  const m=findMoves();
+  if(!m.length){
+    if(!movesLeft()){ deadShown=true; showDead(); return; }
+    if(stock.length||waste.length){
+      toast(T("t.nomove"));
+      slots.stock.classList.remove("hint-glow"); void slots.stock.offsetWidth;
+      slots.stock.classList.add("hint-glow");
+    }else toast(T("t.nohint"));
+    return;
+  }
+  const h=m[hintIdx%m.length]; hintIdx++;
+  const el=h.c.el, sl=slots[h.t+h.i];
+  drawHintPath(h.c,h.t,h.i);
+  el.classList.remove("hint-card"); void el.offsetWidth; el.classList.add("hint-card");
+  if(sl){ sl.classList.remove("hint-glow"); void sl.offsetWidth; sl.classList.add("hint-glow"); }
+  SFX.hint();
+  setTimeout(function(){ el.classList.remove("hint-card"); if(sl) sl.classList.remove("hint-glow"); clearHintFX(); },3200);
+}
+
+/* =====================================================================
+   11. FULLFØR AUTOMATISK
+   ===================================================================== */
+function canAutoFinish(){
+  if(won) return false;
+  for(let i=0;i<7;i++) for(const c of tab[i]) if(!c.up) return false;
+  return found.reduce(function(a,p){return a+p.length;},0)<52;
+}
+let autoRunning=false, dealing=false;
+function autoFinish(){
+  if(autoRunning) return;
+  if(!canAutoFinish()){ toast(T("t.autono")); return; }
+  autoRunning=true; toast(T("t.auto")); startClock();
+  let guard=0;
+  const step=function(){
+    if(!autoRunning) return;
+    if(++guard>800){ autoRunning=false; return; }
+    const cands=[topOf(waste)].concat(tab.map(topOf)).filter(Boolean);
+    let moved=false;
+    for(const c of cands){
+      const fi=foundationFor(c);
+      if(fi>=0){ pushUndo(); moveCards([c],"found",fi); moved=true; break; }
+    }
+    if(!moved){
+      if(stock.length||waste.length){
+        if(!drawStock()){ autoRunning=false; return; }
+      }else{ autoRunning=false; return; }
+    }
+    if(found.reduce(function(a,p){return a+p.length;},0)>=52){ autoRunning=false; return; }
+    setTimeout(step,Math.max(60,S.anim*0.55));
+  };
+  setTimeout(step,120);
+}
+
+/* =====================================================================
+   12. SEIER
+   ===================================================================== */
+function checkWin(){
+  if(won) return;
+  if(found.reduce(function(a,p){return a+p.length;},0)<52) return;
+  won=true; running=false; autoRunning=false;
+  STATS.played=STATS.played||0; STATS.won=(STATS.won||0)+1;
+  if(!STATS.best || elapsed<STATS.best) STATS.best=Math.round(elapsed);
+  saveJSON(KEY_T,STATS); refreshStats();
+  try{ localStorage.removeItem(KEY_G); }catch(e){}
+  SFX.win();
+  document.getElementById("wTime").textContent=fmtTime(elapsed);
+  document.getElementById("wMoves").textContent=moves;
+  document.getElementById("wScore").textContent=(S.scoring==="none"?"—":score);
+  document.getElementById("winSub").textContent=T("win.sub");
+  cascade();
+  setTimeout(function(){ openOverlay("winbox"); },2600);
+}
+
+/* Kortfossen — kortene faller og spretter, slik tradisjonen krever */
+let cascadeRAF=0;
+function cascade(){
+  const W=board.clientWidth, H=board.clientHeight;
+  const items=[]; let fi=0, k=12;
+  const pump=setInterval(function(){
+    let tries=0;
+    while(tries<4){
+      const p=found[fi%4]; fi++; tries++;
+      if(p.length){
+        const c=p.pop();
+        const r=c.el.getBoundingClientRect(), br=board.getBoundingClientRect();
+        c.el.style.zIndex=9000+items.length;
+        c.el.classList.add("no-anim");
+        items.push({el:c.el,x:r.left-br.left,y:r.top-br.top,
+          vx:(Math.random()*7+3)*(Math.random()<0.5?-1:1), vy:-Math.random()*6});
+        break;
+      }
+    }
+    k--; if(k<0){ k=12; }
+    if(found.every(function(p){return !p.length;})) clearInterval(pump);
+  },110);
+  confetti();
+  const loop=function(){
+    for(let i=items.length-1;i>=0;i--){
+      const o=items[i];
+      o.vy+=0.65; o.x+=o.vx; o.y+=o.vy;
+      if(o.y>H-L.ch){ o.y=H-L.ch; o.vy*=-0.72; o.vx*=0.99; }
+      o.el.style.left=o.x+"px"; o.el.style.top=o.y+"px";
+      if(o.x<-L.cw*2||o.x>W+L.cw*2){ o.el.style.display="none"; items.splice(i,1); }
+    }
+    cascadeRAF=requestAnimationFrame(loop);
+  };
+  cancelAnimationFrame(cascadeRAF); loop();
+  setTimeout(function(){ clearInterval(pump); },9000);
+}
+function confetti(){
+  const cv=document.getElementById("fireworks");
+  cv.classList.remove("hidden");
+  const ctx=cv.getContext("2d");
+  const dpr=window.devicePixelRatio||1;
+  cv.width=innerWidth*dpr; cv.height=innerHeight*dpr; ctx.scale(dpr,dpr);
+  const cols=["#e8c46a","#ffffff","#c3132b","#2f6fd0","#1e9b62","#f0d68a"];
+  const ps=[];
+  for(let i=0;i<160;i++) ps.push({x:Math.random()*innerWidth,y:-Math.random()*innerHeight*0.6,
+    vx:(Math.random()-0.5)*2.2,vy:Math.random()*3+1.6,s:Math.random()*7+3,
+    c:cols[(Math.random()*cols.length)|0],r:Math.random()*Math.PI,vr:(Math.random()-0.5)*0.28});
+  let t=0;
+  const run=function(){
+    ctx.clearRect(0,0,innerWidth,innerHeight);
+    ps.forEach(function(p){
+      p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; p.vy+=0.012;
+      ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r);
+      ctx.fillStyle=p.c; ctx.globalAlpha=Math.max(0,1-t/420);
+      ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2); ctx.restore();
+    });
+    if(++t<420) requestAnimationFrame(run); else cv.classList.add("hidden");
+  };
+  run();
+}
+
+/* =====================================================================
+   13. NY KABAL
+   ===================================================================== */
+function dealFrom(sd){
+  seed=sd>>>0;
+  makeDeck();
+  const pool=shuffle(deck.slice());
+  stock=[]; waste=[]; found=[[],[],[],[]]; tab=[[],[],[],[],[],[],[]];
+  let k=0;
+  for(let i=0;i<7;i++) for(let j=i;j<7;j++){ const c=pool[k++]; c.up=(j===i); tab[j].push(c); }
+  while(k<pool.length){ const c=pool[k++]; c.up=false; stock.push(c); }
+  indexPiles();
+}
+/* =====================================================================
+   LØSER for «bare vinnbare kabaler»
+
+   Best-først-søk over en kompakt tilstand, ikke over selve spillet.
+   Tre ting gjør den både raskere og treffsikrere enn et rent dybdesøk:
+
+     1. Heuristikk. Hver stilling får en score som premierer kort på
+        grunnbunkene og tomme kolonner, og straffer skjulte kort. Søket
+        utvider alltid den mest lovende stillingen først, så det jobber
+        målrettet mot å snu skjulte kort i stedet for å gå seg vill.
+     2. Trygg auto-utspilling. Et kort som umulig kan trengs nede i
+        kolonnene igjen sendes rett opp, uten å telle som et valg. Det
+        kutter forgreningen kraftig uten å miste en eneste løsning.
+     3. Tilstandene huskes. Like stillinger — også når kolonnene bare har
+        byttet plass — utforskes bare én gang.
+
+   Finner søket en løsning, ER utdelingen vinnbar. Går budsjettet tomt,
+   forkaster vi utdelingen og prøver en ny; vi sier aldri at en uløselig
+   kabal er vinnbar.
+   ===================================================================== */
+
+/* Kortene kodes som tall: 1–52 med forsiden opp, +64 med baksiden opp. */
+function sSuit(v){ return ((v-1)/13)|0; }
+function sRank(v){ return ((v-1)%13)+1; }
+function sRed(v){ const s=sSuit(v); return s===1||s===2; }
+function sDown(v){ return v>64; }
+
+function buildSolverState(){
+  const f=[0,0,0,0];
+  found.forEach(function(p){ if(p.length){ const c=p[p.length-1]; f[c.s]=c.r; } });
+  return {
+    t: tab.map(function(p){ return p.map(function(c){ return c.up? c.id : c.id+64; }); }),
+    f: f,
+    w: waste.map(function(c){ return c.id; }),
+    s: stock.map(function(c){ return c.id; }),
+    p: passes
+  };
+}
+function cloneState(x){
+  return {
+    t:[x.t[0].slice(),x.t[1].slice(),x.t[2].slice(),x.t[3].slice(),
+       x.t[4].slice(),x.t[5].slice(),x.t[6].slice()],
+    f:x.f.slice(), w:x.w.slice(), s:x.s.slice(), p:x.p
+  };
+}
+function fTotal(x){ return x.f[0]+x.f[1]+x.f[2]+x.f[3]; }
+
+/* Kort som umulig kan trengs i kolonnene igjen — trygt å sende opp med en gang */
+function safePlay(v,f){
+  const r=sRank(v), s=sSuit(v);
+  if(r<=2) return true;
+  const red=sRed(v);
+  const o1=red?0:1, o2=red?3:2;               // begge sorter i motsatt farge
+  const same=red?(s===1?2:1):(s===0?3:0);     // den andre sorten i egen farge
+  return f[o1]>=r-1 && f[o2]>=r-1 && f[same]>=r-2;
+}
+function flipTop(col){
+  if(col.length){ const v=col[col.length-1]; if(v>64) col[col.length-1]=v-64; }
+}
+function autoSafe(x){
+  for(;;){
+    let did=false;
+    for(let i=0;i<7;i++){
+      const c=x.t[i]; if(!c.length) continue;
+      const v=c[c.length-1]; if(sDown(v)) continue;
+      if(x.f[sSuit(v)]===sRank(v)-1 && safePlay(v,x.f)){
+        c.pop(); x.f[sSuit(v)]=sRank(v); flipTop(c); did=true;
+      }
+    }
+    if(x.w.length){
+      const v=x.w[x.w.length-1];
+      if(x.f[sSuit(v)]===sRank(v)-1 && safePlay(v,x.f)){
+        x.w.pop(); x.f[sSuit(v)]=sRank(v); did=true;
+      }
+    }
+    if(!did) return x;
+  }
+}
+
+/* Kort nøkkel: kolonnene sorteres, så to stillinger som bare har byttet
+   om på like kolonner regnes som den samme. */
+function enc(a){
+  let s=""; for(let i=0;i<a.length;i++) s+=String.fromCharCode(a[i]); return s;
+}
+function sKey(x){
+  const cols=[];
+  for(let i=0;i<7;i++) cols.push(enc(x.t[i]));
+  cols.sort();
+  return enc(x.f)+"|"+cols.join("/")+"|"+enc(x.w)+"|"+enc(x.s);
+}
+
+/* Heuristikk: høyere er bedre */
+function heur(x){
+  let hidden=0, empty=0;
+  for(let i=0;i<7;i++){
+    const c=x.t[i];
+    if(!c.length){ empty++; continue; }
+    for(let k=0;k<c.length;k++) if(c[k]>64) hidden++;
+  }
+  return fTotal(x)*6 - hidden*3 + empty*2 - (x.s.length+x.w.length)*0.2;
+}
+
+/* Binærhaug — henter alltid ut den mest lovende stillingen */
+function Heap(){ this.a=[]; }
+Heap.prototype.push=function(n){
+  const a=this.a; a.push(n); let i=a.length-1;
+  while(i>0){ const p=(i-1)>>1; if(a[p].k>=a[i].k) break; const t=a[p]; a[p]=a[i]; a[i]=t; i=p; }
+};
+Heap.prototype.pop=function(){
+  const a=this.a; if(!a.length) return null;
+  const top=a[0], last=a.pop();
+  if(a.length){
+    a[0]=last; let i=0;
+    for(;;){
+      const l=2*i+1, r=l+1; let m=i;
+      if(l<a.length&&a[l].k>a[m].k) m=l;
+      if(r<a.length&&a[r].k>a[m].k) m=r;
+      if(m===i) break;
+      const t=a[m]; a[m]=a[i]; a[i]=t; i=m;
+    }
+  }
+  return top;
+};
+
+function successors(x,drawN,maxPass){
+  const out=[];
+  const add=function(y){ out.push(autoSafe(y)); };
+
+  /* kolonnetopp -> grunnbunke */
+  for(let i=0;i<7;i++){
+    const c=x.t[i]; if(!c.length) continue;
+    const v=c[c.length-1]; if(sDown(v)) continue;
+    if(x.f[sSuit(v)]===sRank(v)-1){
+      const y=cloneState(x), cc=y.t[i];
+      cc.pop(); y.f[sSuit(v)]=sRank(v); flipTop(cc); add(y);
+    }
+  }
+  /* avlegg -> grunnbunke */
+  if(x.w.length){
+    const v=x.w[x.w.length-1];
+    if(x.f[sSuit(v)]===sRank(v)-1){
+      const y=cloneState(x); y.w.pop(); y.f[sSuit(v)]=sRank(v); add(y);
+    }
+  }
+  /* kolonne -> kolonne, alle gyldige delsekvenser */
+  for(let i=0;i<7;i++){
+    const c=x.t[i]; if(!c.length) continue;
+    let fu=c.length-1;
+    while(fu>0 && !sDown(c[fu-1])) fu--;
+    if(sDown(c[fu])) continue;
+    for(let k=fu;k<c.length;k++){
+      const v=c[k], helhet=(k===fu);
+      for(let j=0;j<7;j++){
+        if(j===i) continue;
+        const d=x.t[j];
+        let lov;
+        if(!d.length){
+          /* en konge fra en kolonne som bare blir tom igjen er et nulltrekk */
+          lov=(sRank(v)===13) && !(helhet && fu===0);
+        }else{
+          const top=d[d.length-1];
+          lov = !sDown(top) && sRed(top)!==sRed(v) && sRank(top)===sRank(v)+1;
+        }
+        if(!lov) continue;
+        const y=cloneState(x);
+        const run=y.t[i].splice(k);
+        for(let q=0;q<run.length;q++) y.t[j].push(run[q]);
+        flipTop(y.t[i]);
+        add(y);
+      }
+    }
+  }
+  /* avlegg -> kolonne */
+  if(x.w.length){
+    const v=x.w[x.w.length-1];
+    for(let j=0;j<7;j++){
+      const d=x.t[j];
+      let lov;
+      if(!d.length) lov=(sRank(v)===13);
+      else{ const top=d[d.length-1]; lov=!sDown(top) && sRed(top)!==sRed(v) && sRank(top)===sRank(v)+1; }
+      if(!lov) continue;
+      const y=cloneState(x); y.w.pop(); y.t[j].push(v); add(y);
+    }
+  }
+  /* trekk fra bunken, eller gjenbruk den */
+  if(x.s.length){
+    const y=cloneState(x);
+    const n=Math.min(drawN,y.s.length);
+    for(let q=0;q<n;q++) y.w.push(y.s.pop());
+    add(y);
+  }else if(x.w.length && (maxPass<0 || x.p<maxPass)){
+    const y=cloneState(x);
+    while(y.w.length) y.s.push(y.w.pop());
+    y.p++; add(y);
+  }
+  return out;
+}
+
+/* Diagnose — lar oss se hvorfor et søk ga opp */
+const LASTSOLVE={nodes:0,ms:0,why:"",runs:0};
+
+/* --- Trinn 1: best-først. Løser de lette utdelingene nesten momentant. --- */
+function bestFirst(x0,maxNodes,maxMs,drawN,maxPass){
+  const t0=Date.now();
+  const seen=new Set();
+  const h=new Heap();
+  h.push({x:x0,k:heur(x0)});
+  seen.add(sKey(x0));
+  let nodes=0;
+  while(h.a.length){
+    if(++nodes>maxNodes){ LASTSOLVE.why="noder"; break; }
+    if((nodes&31)===0 && Date.now()-t0>maxMs){ LASTSOLVE.why="tid"; break; }
+    const n=h.pop();
+    const kids=successors(n.x,drawN,maxPass);
+    for(let i=0;i<kids.length;i++){
+      const y=kids[i];
+      if(fTotal(y)===52){ LASTSOLVE.nodes=nodes; LASTSOLVE.why="best-først"; return true; }
+      const k=sKey(y);
+      if(seen.has(k)) continue;
+      seen.add(k);
+      h.push({x:y,k:heur(y)});
+    }
+    if(!h.a.length) LASTSOLVE.why="uttømt";
+  }
+  LASTSOLVE.nodes=nodes;
+  return false;
+}
+
+/* --- Trinn 2: Monte-Carlo. Best-først kan kjøre seg fast på et platå der
+   alle trekk ser like gode ut. Da spiller vi i stedet kabalen helt ut, om
+   og om igjen, med litt slump lagt til heuristikken. Hver gjennomspilling
+   tar en ny vei gjennom stokken, og det skal bare én vellykket til for å
+   bevise at utdelingen er vinnbar. --- */
+function playout(x0,drawN,maxPass,noise,maxMoves){
+  let st=autoSafe(cloneState(x0));
+  const seen=new Set();
+  seen.add(sKey(st));
+  for(let m=0;m<maxMoves;m++){
+    if(fTotal(st)===52) return true;
+    const kids=successors(st,drawN,maxPass);
+    let best=null, bk=-1e9, bkey="";
+    for(let i=0;i<kids.length;i++){
+      const k=sKey(kids[i]);
+      if(seen.has(k)) continue;              /* aldri tilbake dit vi har vært */
+      const v=heur(kids[i])+Math.random()*noise;
+      if(v>bk){ bk=v; best=kids[i]; bkey=k; }
+    }
+    if(!best) return false;                  /* blindvei — prøv en ny runde */
+    seen.add(bkey);
+    st=best;
+  }
+  return fTotal(st)===52;
+}
+
+function solveState(x0,maxNodes,maxMs){
+  const t0=Date.now();
+  const drawN=S.draw, maxPass=S.redeals;
+  LASTSOLVE.nodes=0; LASTSOLVE.ms=0; LASTSOLVE.why=""; LASTSOLVE.runs=0;
+  autoSafe(x0);
+  if(fTotal(x0)===52){ LASTSOLVE.why="ferdig"; return true; }
+
+  /* rask runde med best-først */
+  if(bestFirst(cloneState(x0),Math.min(maxNodes,9000),maxMs*0.40,drawN,maxPass)){
+    LASTSOLVE.ms=Date.now()-t0; return true;
+  }
+  /* så gjennomspillinger til budsjettet er brukt opp */
+  let runs=0;
+  while(Date.now()-t0<maxMs && runs<900){
+    runs++;
+    const noise=(runs%3===0)?6:(runs%3===1?2.5:4);
+    if(playout(x0,drawN,maxPass,noise,420)){
+      LASTSOLVE.runs=runs; LASTSOLVE.ms=Date.now()-t0; LASTSOLVE.why="monte-carlo";
+      return true;
+    }
+  }
+  LASTSOLVE.runs=runs; LASTSOLVE.ms=Date.now()-t0;
+  if(LASTSOLVE.why!=="uttømt") LASTSOLVE.why="budsjett";
+  return false;
+}
+
+/* Sjekker stillingen som ligger på bordet akkurat nå */
+function quickSolvable(nodes,ms){
+  return solveState(buildSolverState(),nodes||16000,ms||300);
+}
+
+function restoreQuiet(s){
+  const m=function(a){ return a.map(function(id){ return byId[id]; }); };
+  stock=m(s.st); waste=m(s.wa); found=s.fo.map(m); tab=s.ta.map(m);
+  deck.forEach(function(c,i){ c.up=!!s.up[i]; });
+  score=s.sc; moves=s.mv; passes=s.ps;
+  indexPiles();
+}
+
+/* Leter etter en utdeling loeseren klarer. Hvert forsoek gjoeres i sin egen
+   tidsluke, slik at skjermen holder seg levende mens vi leter. */
+let searching=false;
+function findWinnableSeed(done){
+  const t0=Date.now();
+  let tries=0;
+  const step=function(){
+    const sd=(Math.random()*4294967295)>>>0;
+    dealFrom(sd); tries++;
+    if(solveState(buildSolverState(),12000,300)){ done(sd,tries,true); return; }
+    if(tries>=30 || Date.now()-t0>5000){ done(sd,tries,false); return; }
+    setTimeout(step,0);
+  };
+  setTimeout(step,50);
+}
+function newGame(sd){
+  if(searching) return;
+  if(S.winnable && (sd===undefined||sd===null)){
+    searching=true;
+    toast(T("t.searching"));
+    findWinnableSeed(function(seed,tries,ok){
+      searching=false;
+      startGame(seed);
+      if(!ok) setTimeout(function(){ toast(T("t.nowinnable")); },700);
+    });
+    return;
+  }
+  startGame((sd!==undefined&&sd!==null)?sd:((Math.random()*4294967295)>>>0));
+}
+function startGame(s){
+  deadShown=false;
+  if(cascadeRAF) cancelAnimationFrame(cascadeRAF);
+  autoRunning=false; clearDealTimers(); clearHintFX();
+  board.querySelectorAll(".card").forEach(function(e){ e.remove(); });
+  dealFrom(s);
+  score = (S.scoring==="vegas")? -52 : 0;
+  moves=0; passes=0; elapsed=0; running=false; won=false;
+  undoStack=[]; redoStack=[]; hintIdx=0;
+  deck.forEach(function(c){ c.el=buildCardEl(c); board.appendChild(c.el); });
+  STATS.played=(STATS.played||0)+1; saveJSON(KEY_T,STATS); refreshStats();
+  render(false);
+  SFX.deal();
+  animateDeal();
+  persist();
+}
+
+/* =====================================================================
+   14. HUD, MELDINGER OG LAGRING
+   ===================================================================== */
+function fmtTime(s){ s=Math.max(0,Math.round(s)); const m=Math.floor(s/60); return m+":"+String(s%60).padStart(2,"0"); }
+function updateHUD(){
+  document.getElementById("vTime").textContent=fmtTime(elapsed);
+  document.getElementById("vMoves").textContent=moves;
+  document.getElementById("vScore").textContent=(S.scoring==="none"?"—":score);
+  document.getElementById("bUndo").disabled=!undoStack.length;
+  document.getElementById("bRedo").disabled=!redoStack.length;
+  document.getElementById("bAuto").disabled=!canAutoFinish();
+  document.getElementById("statScore").classList.toggle("hide",S.scoring==="none");
+  document.getElementById("statTime").classList.toggle("hide",!S.showTimer);
+  document.getElementById("statMoves").classList.toggle("hide",!S.showTimer);
+}
+let toastT=0;
+function toast(msg){
+  const el=document.getElementById("toast");
+  el.textContent=msg; el.classList.add("on");
+  clearTimeout(toastT); toastT=setTimeout(function(){ el.classList.remove("on"); },2300);
+}
+function refreshStats(){
+  document.getElementById("sPlayed").textContent=STATS.played||0;
+  document.getElementById("sWon").textContent=STATS.won||0;
+  document.getElementById("sBest").textContent=STATS.best?fmtTime(STATS.best):"—";
+}
+function persist(){
+  if(!S.saveGame||won||searching) return;
+  saveJSON(KEY_G,{v:1,snap:snapshot(),draw:S.draw,el:elapsed});
+}
+function resume(){
+  const g=loadJSON(KEY_G,null);
+  if(!g||!g.snap) return false;
+  try{
+    makeDeck();
+    deck.forEach(function(c){ c.el=buildCardEl(c); board.appendChild(c.el); });
+    restoreQuiet(g.snap);
+    elapsed=g.el||g.snap.el||0; moves=g.snap.mv||0; score=g.snap.sc||0;
+    undoStack=[]; redoStack=[]; won=false; running=false;
+    render(false);
+    return true;
+  }catch(e){ return false; }
+}
+
+setInterval(function(){
+  if(running&&!won){ elapsed=(Date.now()-startTime)/1000;
+    if(S.scoring==="standard" && Math.floor(elapsed)%10===0 && Math.floor(elapsed)>0){
+      if(!updateHUD.lastPen||updateHUD.lastPen!==Math.floor(elapsed)){ updateHUD.lastPen=Math.floor(elapsed); score=Math.max(0,score-2); }
+    }
+    updateHUD();
+  }
+},250);
+setInterval(persist,4000);
+
+/* =====================================================================
+   15. DRA OG SLIPP  (mus, penn og finger i samme kode)
+   ===================================================================== */
+let drag=null, lastTap={id:0,t:0};
+
+function boardPoint(e){
+  const r=board.getBoundingClientRect();
+  return {x:e.clientX-r.left, y:e.clientY-r.top};
+}
+function dropZones(){
+  const z=[];
+  for(let i=0;i<4;i++) z.push({t:"found",i:i,x:colX(3+i),y:L.topY,w:L.cw,h:L.ch});
+  for(let i=0;i<7;i++){
+    let h=L.ch;
+    if(tab[i].length){ const p=pilePos("tab",i,tab[i].length-1,tab[i]); h=p.y-L.tabY+L.ch; }
+    z.push({t:"tab",i:i,x:colX(i),y:L.tabY,w:L.cw,h:Math.max(L.ch,h)});
+  }
+  return z;
+}
+function bestZone(x,y){
+  const zs=dropZones(); let best=null,bs=0;
+  const cw=L.cw, ch=L.ch;
+  zs.forEach(function(z){
+    const ox=Math.max(0,Math.min(x+cw,z.x+z.w)-Math.max(x,z.x));
+    const oy=Math.max(0,Math.min(y+ch,z.y+z.h)-Math.max(y,z.y));
+    const a=ox*oy;
+    if(a>bs){ bs=a; best=z; }
+  });
+  return bs>cw*ch*0.12?best:null;
+}
+function clearZoneHi(){ Object.keys(slots).forEach(function(k){ slots[k].classList.remove("drop-ok"); }); }
+
+board.addEventListener("pointerdown",function(e){
+  if(won||autoRunning) return;
+  if(dealing){ finishDeal(); return; }
+  if(e.button!==undefined && e.button!==0) return;
+  const cardEl=e.target.closest?e.target.closest(".card"):null;
+  const slotEl=e.target.closest?e.target.closest(".slot"):null;
+
+  if(!cardEl){
+    if(slotEl&&slotEl.dataset.slot==="stock"){ drawStock(); }
+    return;
+  }
+  const c=byId[+cardEl.dataset.id], loc=pileOf[c.id];
+  if(!loc) return;
+  if(loc.t==="stock"){ drawStock(); return; }
+  if(!c.up){
+    if(loc.t==="tab" && topOf(tab[loc.i])===c){ startClock(); pushUndo(); c.up=true;
+      if(S.scoring==="standard") addScore(5); SFX.flip(); render(true); persist(); }
+    return;
+  }
+  const run=runFrom(c);
+  if(!run){ cardEl.classList.remove("bad"); void cardEl.offsetWidth; cardEl.classList.add("bad"); SFX.bad(); return; }
+
+  const p=boardPoint(e);
+  drag={cards:run, sx:p.x, sy:p.y, moved:false, offs:run.map(function(cc){
+      return {ox:parseFloat(cc.el.style.left)-p.x, oy:parseFloat(cc.el.style.top)-p.y};
+    })};
+  try{ board.setPointerCapture(e.pointerId); }catch(err){}
+});
+
+board.addEventListener("pointermove",function(e){
+  if(!drag) return;
+  const p=boardPoint(e);
+  if(!drag.moved){
+    if(Math.abs(p.x-drag.sx)<5 && Math.abs(p.y-drag.sy)<5) return;
+    drag.moved=true;
+    drag.cards.forEach(function(c,i){ c.el.classList.add("drag"); c.el.style.zIndex=9000+i; });
+    SFX.pick(); startClock();
+  }
+  drag.cards.forEach(function(c,i){
+    c.el.style.left=(p.x+drag.offs[i].ox)+"px";
+    c.el.style.top =(p.y+drag.offs[i].oy)+"px";
+  });
+  const hx=p.x+drag.offs[0].ox, hy=p.y+drag.offs[0].oy;
+  const z=bestZone(hx,hy);
+  clearZoneHi();
+  if(z){
+    const ok = z.t==="found" ? (drag.cards.length===1 && canToFoundation(drag.cards[0],z.i))
+                             : canToTableau(drag.cards[0],z.i);
+    if(ok) slots[z.t+z.i].classList.add("drop-ok");
+  }
+});
+
+function endDrag(e){
+  if(!drag) return;
+  const d=drag; drag=null;
+  clearZoneHi();
+  d.cards.forEach(function(c){ c.el.classList.remove("drag"); });
+  if(!d.moved){
+    const c=d.cards[0], now=Date.now();
+    const dbl = lastTap.id===c.id && now-lastTap.t<340;
+    lastTap={id:c.id,t:now};
+    if(dbl){
+      const fi=foundationFor(c);
+      if(fi>=0 && runFrom(c) && runFrom(c).length===1){ tryMove([c],"found",fi); return; }
+    }
+    if(S.clickMove){ if(!smartMove(c)){ SFX.bad(); c.el.classList.remove("bad"); void c.el.offsetWidth; c.el.classList.add("bad"); } }
+    else render(true);
+    return;
+  }
+  const p=boardPoint(e||{clientX:0,clientY:0});
+  const hx=parseFloat(d.cards[0].el.style.left), hy=parseFloat(d.cards[0].el.style.top);
+  const z=bestZone(hx,hy);
+  let done=false;
+  if(z) done=tryMove(d.cards,z.t,z.i);
+  if(!done){
+    if(z){ SFX.bad(); buzz(25); }
+    render(true);
+  }
+}
+board.addEventListener("pointerup",endDrag);
+board.addEventListener("pointercancel",endDrag);
+board.addEventListener("dblclick",function(e){ e.preventDefault(); });
+board.addEventListener("contextmenu",function(e){ e.preventDefault(); });
+
+/* =====================================================================
+   16. GRENSESNITT
+   ===================================================================== */
+function openOverlay(id){ document.getElementById(id).classList.add("on"); }
+function closeOverlay(el){ el.classList.remove("on"); }
+document.querySelectorAll(".overlay").forEach(function(ov){
+  ov.addEventListener("click",function(e){
+    if(e.target===ov || (e.target.closest&&e.target.closest("[data-close]"))) closeOverlay(ov);
+  });
+});
+document.addEventListener("click",function(e){
+  const t=e.target&&e.target.closest?e.target.closest(".btn,.tab,.swatch,.bkopt,.closeX"):null;
+  if(t&&!t.disabled) SFX.ui();
+},true);
+document.querySelectorAll(".tab").forEach(function(t){
+  t.addEventListener("click",function(){
+    document.querySelectorAll(".tab").forEach(function(x){ x.classList.remove("on"); });
+    document.querySelectorAll(".pane").forEach(function(x){ x.classList.remove("on"); });
+    t.classList.add("on");
+    document.getElementById(t.dataset.tab).classList.add("on");
+  });
+});
+
+function askNew(){
+  if(S.confirmNew && moves>0 && !won && !confirm(T("t.newq"))) return;
+  document.querySelectorAll(".overlay").forEach(closeOverlay);
+  newGame();
+}
+document.getElementById("bNew").addEventListener("click",askNew);
+document.getElementById("bWinNew").addEventListener("click",function(){
+  closeOverlay(document.getElementById("winbox")); newGame();
+});
+document.getElementById("bDeadNew").addEventListener("click",function(){
+  closeOverlay(document.getElementById("deadbox")); newGame();
+});
+document.getElementById("bDeadUndo").addEventListener("click",function(){
+  closeOverlay(document.getElementById("deadbox")); undo();
+});
+document.getElementById("bUndo").addEventListener("click",undo);
+document.getElementById("bRedo").addEventListener("click",redo);
+document.getElementById("bHint").addEventListener("click",hint);
+document.getElementById("bAuto").addEventListener("click",autoFinish);
+document.getElementById("bSet").addEventListener("click",function(){ openOverlay("settings"); });
+document.getElementById("bInfo").addEventListener("click",function(){ openOverlay("help"); });
+document.getElementById("bAbout").addEventListener("click",function(){ openOverlay("about"); });
+document.getElementById("brandMark").addEventListener("click",function(){ openOverlay("about"); });
+document.getElementById("bInstall").addEventListener("click",doInstall);
+document.getElementById("bInstall2").addEventListener("click",doInstall);
+document.getElementById("bFull").addEventListener("click",function(){
+  if(!document.fullscreenElement){ (document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen||function(){}).call(document.documentElement); }
+  else document.exitFullscreen();
+});
+
+document.addEventListener("keydown",function(e){
+  if(e.target.tagName==="INPUT"||e.target.tagName==="SELECT") return;
+  const k=e.key.toLowerCase();
+  if(k==="escape"){ document.querySelectorAll(".overlay.on").forEach(closeOverlay); return; }
+  if(k==="n"){ askNew(); }
+  else if(k==="u"||(k==="z"&&(e.ctrlKey||e.metaKey))){ e.preventDefault(); undo(); }
+  else if(k==="r"||(k==="y"&&(e.ctrlKey||e.metaKey))){ redo(); }
+  else if(k==="h"){ hint(); }
+  else if(k==="a"){ autoFinish(); }
+  else if(k===" "){ e.preventDefault(); drawStock(); }
+  else if(k==="f"){ document.getElementById("bFull").click(); }
+  else if(k==="s"){ openOverlay("settings"); }
+});
+
+/* =====================================================================
+   17. INNSTILLINGER — BINDING
+   ===================================================================== */
+function applyI18n(){
+  const d=I18N[S.lang]||I18N.nb;
+  document.documentElement.lang=S.lang==="nb"?"nb":S.lang;
+  document.querySelectorAll("[data-i18n]").forEach(function(el){
+    const k=el.getAttribute("data-i18n");
+    if(d[k]!==undefined) el.textContent=d[k];
+  });
+  const tips={bUndo:"btn.undo",bRedo:"btn.redo",bHint:"btn.hint",bAuto:"btn.auto",bNew:"btn.new",
+              bSet:"set.title",bInfo:"help.title",bAbout:"about.title",bFull:"btn.full"};
+  Object.keys(tips).forEach(function(id){
+    const b=document.getElementById(id); if(b) b.title=T(tips[id]);
+  });
+  document.getElementById("helpBody").innerHTML=HELP[S.lang]||HELP.nb;
+  document.getElementById("aboutBody").innerHTML=ABOUT[S.lang]||ABOUT.nb;
+  document.title=T("app.title")+" — "+DEV;
+  buildThemeList(); buildBackList();
+  refreshStats(); updateHUD();
+}
+function nightActive(){
+  if(S.night==="on") return true;
+  if(S.night==="off") return false;
+  try{ return !!(window.matchMedia&&window.matchMedia("(prefers-color-scheme: dark)").matches); }
+  catch(e){ return false; }
+}
+function applySettings(){
+  const r=document.documentElement.style;
+  const night=nightActive();
+  document.documentElement.classList.toggle("night",night);
+  const fa=night?shade(S.feltA,-46):S.feltA;
+  const fb=night?shade(S.feltB,-24):S.feltB;
+  const ac=night?shade(S.accent,-36):S.accent;
+  r.setProperty("--felt-a",fa);
+  r.setProperty("--felt-b",fb);
+  r.setProperty("--felt-c",shade(fb,-20));
+  r.setProperty("--accent",ac);
+  r.setProperty("--accent-2",shade(ac,-28));
+  r.setProperty("--line",hexA(ac,night?.24:.30));
+  r.setProperty("--cr",S.round+"px");
+  r.setProperty("--wm",(S.wm/100).toFixed(3));
+  r.setProperty("--anim",Math.max(1,S.anim)+"ms");
+  const bg=document.getElementById("bg");
+  bg.className="pattern-"+S.pattern+(S.vignette?"":" vig-off");
+  document.querySelector('meta[name=theme-color]').setAttribute("content",fb);
+  applyVolumes();
+  saveJSON(KEY_S,S);
+}
+function shade(hex,amt){
+  const n=parseInt(hex.slice(1),16);
+  let r=(n>>16)+amt, g=((n>>8)&255)+amt, b=(n&255)+amt;
+  r=Math.max(0,Math.min(255,r)); g=Math.max(0,Math.min(255,g)); b=Math.max(0,Math.min(255,b));
+  return "#"+((1<<24)+(r<<16)+(g<<8)+b).toString(16).slice(1);
+}
+function hexA(hex,a){
+  const n=parseInt(hex.slice(1),16);
+  return "rgba("+(n>>16)+","+((n>>8)&255)+","+(n&255)+","+a+")";
+}
+
+function buildThemeList(){
+  const box=document.getElementById("themeList"); box.innerHTML="";
+  THEMES.forEach(function(t){
+    const d=document.createElement("div");
+    d.className="swatch"+(S.theme===t.id?" on":"");
+    d.style.background="radial-gradient(120% 90% at 50% 0%, "+t.a+" 0%, "+t.b+" 78%)";
+    d.innerHTML='<span>'+T("th."+t.id)+'</span>';
+    d.style.boxShadow="inset 0 0 0 1px "+hexA(t.ac,.5);
+    d.addEventListener("click",function(){
+      S.theme=t.id; S.feltA=t.a; S.feltB=t.b; S.accent=t.ac;
+      document.getElementById("cFeltA").value=t.a;
+      document.getElementById("cFeltB").value=t.b;
+      document.getElementById("cAccent").value=t.ac;
+      applySettings(); buildThemeList();
+    });
+    box.appendChild(d);
+  });
+}
+function buildBackList(){
+  const box=document.getElementById("backList"); box.innerHTML="";
+  BACKS.forEach(function(b){
+    const d=document.createElement("div");
+    d.className="bkopt"+(S.back===b?" on":"");
+    d.innerHTML='<div class="face back bk-'+b+'"><div class="pat"></div><div class="frame"></div>'+
+                '<div class="mono"><b>RJ</b></div><div class="wm"><span>'+DEV+'</span></div></div>';
+    d.addEventListener("click",function(){ S.back=b; applySettings(); rebuildAllFaces(); buildBackList(); });
+    box.appendChild(d);
+  });
+}
+
+function bind(id,prop,type,after){
+  const el=document.getElementById(id);
+  if(!el) return;
+  const set=function(){
+    if(type==="check") el.checked=!!S[prop];
+    else el.value=S[prop];
+  };
+  set();
+  el.addEventListener(type==="check"?"change":"input",function(){
+    if(type==="check") S[prop]=el.checked;
+    else if(type==="num") S[prop]=parseInt(el.value,10);
+    else S[prop]=el.value;
+    applySettings();
+    if(type==="check") SFX.toggle(el.checked);
+    else if(el.tagName==="SELECT") SFX.ui();
+    if(after) after();
+  });
+  return set;
+}
+const setters=[];
+function initSettingsUI(){
+  setters.length=0;
+  setters.push(bind("cFeltA","feltA","text",function(){ S.theme=""; buildThemeList(); }));
+  setters.push(bind("cFeltB","feltB","text",function(){ S.theme=""; buildThemeList(); }));
+  setters.push(bind("cAccent","accent","text",function(){ S.theme=""; buildThemeList(); }));
+  setters.push(bind("selNight","night","text"));
+  setters.push(bind("selPattern","pattern","text"));
+  setters.push(bind("swVig","vignette","check"));
+  setters.push(bind("selFace","face","text",rebuildAllFaces));
+  setters.push(bind("selSuitColor","suitColor","text",rebuildAllFaces));
+  setters.push(bind("rgSize","size","num",function(){ document.getElementById("vSize").textContent=S.size+"%"; render(true); }));
+  setters.push(bind("rgRound","round","num",function(){ document.getElementById("vRound").textContent=S.round; }));
+  setters.push(bind("rgWm","wm","num",function(){ document.getElementById("vWm").textContent=S.wm+"%"; }));
+  setters.push(bind("swWmFoot","wmFoot","check",rebuildAllFaces));
+  setters.push(bind("selDraw","draw","num",function(){ render(true); }));
+  setters.push(bind("selRedeals","redeals","num"));
+  setters.push(bind("selScoring","scoring","text",updateHUD));
+  setters.push(bind("swWinnable","winnable","check"));
+  setters.push(bind("swClick","clickMove","check"));
+  setters.push(bind("swAutoFound","autoFound","check"));
+  setters.push(bind("swAutoFlip","autoFlip","check"));
+  setters.push(bind("swLefty","lefty","check",function(){ render(true); }));
+  setters.push(bind("swTimer","showTimer","check",updateHUD));
+  setters.push(bind("rgAnim","anim","num",function(){ document.getElementById("vAnim").textContent=S.anim; }));
+  setters.push(bind("selLang","lang","text",function(){ applyI18n(); toast(T("t.langset")); }));
+  setters.push(bind("swSound","sound","check",function(){ applyVolumes(0.05); }));
+  setters.push(bind("rgVol","vol","num",function(){ document.getElementById("vVol").textContent=S.vol+"%"; applyVolumes(0.02); SFX.place(); }));
+  setters.push(bind("selSfx","sfxTheme","text",function(){
+    SFX.place(); setTimeout(function(){ SFX.found(9); },200); }));
+  setters.push(bind("swMusic","music","check",function(){
+    if(S.music){ musicStart(); toast(T("t.musicon")); } else musicStop(); }));
+  setters.push(bind("selTrack","musicTrack","text",musicRestart));
+  setters.push(bind("rgMusicVol","musicVol","num",function(){
+    document.getElementById("vMusicVol").textContent=S.musicVol+"%";
+    applyVolumes(0.05); if(S.music&&!MUS.timer) musicStart(); }));
+  setters.push(bind("swHaptic","haptic","check",function(){ buzz(20); }));
+  setters.push(bind("swSave","saveGame","check"));
+  setters.push(bind("swConfirm","confirmNew","check"));
+  document.getElementById("vSize").textContent=S.size+"%";
+  document.getElementById("vRound").textContent=S.round;
+  document.getElementById("vWm").textContent=S.wm+"%";
+  document.getElementById("vAnim").textContent=S.anim;
+  document.getElementById("vVol").textContent=S.vol+"%";
+  document.getElementById("vMusicVol").textContent=S.musicVol+"%";
+}
+function refreshSettingsUI(){ setters.forEach(function(f){ if(f) f(); });
+  document.getElementById("vSize").textContent=S.size+"%";
+  document.getElementById("vRound").textContent=S.round;
+  document.getElementById("vWm").textContent=S.wm+"%";
+  document.getElementById("vAnim").textContent=S.anim;
+  document.getElementById("vVol").textContent=S.vol+"%";
+  document.getElementById("vMusicVol").textContent=S.musicVol+"%";
+}
+document.getElementById("bDefaults").addEventListener("click",function(){
+  const lang=S.lang;
+  S=Object.assign({},DEFAULTS); S.lang=lang;
+  applySettings(); applyI18n(); refreshSettingsUI(); rebuildAllFaces(); render(true);
+  toast(T("t.saved"));
+});
+document.getElementById("bResetAll").addEventListener("click",function(){
+  if(!confirm(T("t.resetq"))) return;
+  try{ localStorage.removeItem(KEY_S); localStorage.removeItem(KEY_G); localStorage.removeItem(KEY_T); }catch(e){}
+  S=Object.assign({},DEFAULTS); STATS={played:0,won:0,best:0};
+  applySettings(); applyI18n(); refreshSettingsUI(); newGame();
+  toast(T("t.reset"));
+});
+
+/* =====================================================================
+   18. MOBIL: manifest, fullskjerm-triks og omregning ved rotasjon
+   ===================================================================== */
+let deferredPrompt=null;
+
+/* Appikonet tegnes i koden og lagres som PNG — ingen bildefil i prosjektet */
+function rr(g,x,y,w,h,r){
+  g.beginPath(); g.moveTo(x+r,y);
+  g.arcTo(x+w,y,x+w,y+h,r); g.arcTo(x+w,y+h,x,y+h,r);
+  g.arcTo(x,y+h,x,y,r); g.arcTo(x,y,x+w,y,r); g.closePath();
+}
+function heartPath(g,cx,cy,u){
+  g.beginPath(); g.moveTo(cx,cy+u*0.62);
+  g.bezierCurveTo(cx-u*1.15,cy-u*0.30,cx-u*0.52,cy-u*1.05,cx,cy-u*0.34);
+  g.bezierCurveTo(cx+u*0.52,cy-u*1.05,cx+u*1.15,cy-u*0.30,cx,cy+u*0.62);
+  g.closePath();
+}
+function iconURL(size,maskable){
+  const cv=document.createElement("canvas"); cv.width=size; cv.height=size;
+  const g=cv.getContext("2d");
+  const bg=g.createLinearGradient(0,0,size,size);
+  bg.addColorStop(0,"#1e8a55"); bg.addColorStop(0.55,"#0d4529"); bg.addColorStop(1,"#061c12");
+  g.fillStyle=bg;
+  if(maskable){ g.fillRect(0,0,size,size); } else { rr(g,0,0,size,size,size*0.2); g.fill(); }
+  g.save();
+  g.translate(size/2,size/2);
+  if(maskable) g.scale(0.72,0.72);
+  const cw=size*0.34, ch=cw*1.4;
+  g.shadowColor="rgba(0,0,0,.45)"; g.shadowBlur=size*0.045; g.shadowOffsetY=size*0.014;
+  g.save(); g.translate(-size*0.11,-size*0.02); g.rotate(-0.24);
+  g.fillStyle="#efe8d8"; rr(g,-cw/2,-ch/2,cw,ch,size*0.045); g.fill();
+  g.restore();
+  g.save(); g.translate(size*0.09,-size*0.05); g.rotate(0.12);
+  g.fillStyle="#ffffff"; rr(g,-cw/2,-ch/2,cw,ch,size*0.045); g.fill();
+  g.shadowColor="transparent";
+  g.fillStyle="#c3132b"; heartPath(g,0,size*0.005,cw*0.30); g.fill();
+  g.restore();
+  g.shadowColor="transparent";
+  g.fillStyle="#e8c46a";
+  g.font="700 "+Math.round(size*0.135)+"px Georgia, serif";
+  g.textAlign="center"; g.textBaseline="middle";
+  g.fillText("RJ",0,size*0.335);
+  g.restore();
+  return cv.toDataURL("image/png");
+}
+function installManifest(){
+  try{
+    const i192=iconURL(192,false), i512=iconURL(512,false), imask=iconURL(512,true);
+    const base=location.href.split("#")[0].split("?")[0];
+    const man={
+      id:"klondike-rune-johansen",
+      name:"Klondike Kabal — Rune Johansen",
+      short_name:"Klondike",
+      description:"Klondike Kabal — utviklet av Rune Johansen",
+      start_url:base, scope:"./",
+      display:"standalone", display_override:["standalone","fullscreen","minimal-ui"],
+      orientation:"any", background_color:"#071a11", theme_color:S.feltB,
+      categories:["games","entertainment"], lang:S.lang,
+      icons:[
+        {src:i192,sizes:"192x192",type:"image/png",purpose:"any"},
+        {src:i512,sizes:"512x512",type:"image/png",purpose:"any"},
+        {src:imask,sizes:"512x512",type:"image/png",purpose:"maskable"}
+      ]
+    };
+    const url=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:"application/manifest+json"}));
+    const add=function(rel,href,extra){
+      const l=document.createElement("link"); l.rel=rel; l.href=href;
+      if(extra) l.setAttribute("sizes",extra);
+      document.head.appendChild(l);
+    };
+    add("manifest",url);
+    add("icon",i192,"192x192");
+    add("apple-touch-icon",i192);
+  }catch(e){}
+}
+function standalone(){
+  try{ return (window.matchMedia&&window.matchMedia("(display-mode: standalone)").matches)||navigator.standalone===true; }
+  catch(e){ return false; }
+}
+function showInstall(on){
+  const b=document.getElementById("bInstall");
+  if(b) b.classList.toggle("hidden",!on);
+}
+function doInstall(){
+  if(deferredPrompt){
+    try{
+      deferredPrompt.prompt();
+      deferredPrompt.userChoice.then(function(r){
+        if(r&&r.outcome==="accepted"){ toast(T("t.installed")); showInstall(false); }
+        deferredPrompt=null;
+      }).catch(function(){});
+    }catch(e){}
+    return;
+  }
+  if(standalone()){ toast(T("t.installed")); return; }
+  document.querySelectorAll(".overlay.on").forEach(closeOverlay);
+  openOverlay("help");
+  toast(T("t.installhow"));
+  setTimeout(function(){
+    const h=document.getElementById("helpInstall");
+    if(h&&h.scrollIntoView) try{ h.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){ h.scrollIntoView(); }
+  },160);
+}
+window.addEventListener("beforeinstallprompt",function(e){
+  e.preventDefault(); deferredPrompt=e; showInstall(true);
+});
+window.addEventListener("appinstalled",function(){
+  deferredPrompt=null; showInstall(false); toast(T("t.installed"));
+});
+
+/* Nattmodus kan følge systemet — da må vi lytte etter at det skifter */
+try{
+  const mqDark=window.matchMedia("(prefers-color-scheme: dark)");
+  const onScheme=function(){ if(S.night==="auto") applySettings(); };
+  if(mqDark.addEventListener) mqDark.addEventListener("change",onScheme);
+  else if(mqDark.addListener) mqDark.addListener(onScheme);
+}catch(e){}
+
+let rzT=0;
+function onResize(){ clearTimeout(rzT); rzT=setTimeout(function(){ render(false); },90); }
+window.addEventListener("resize",onResize);
+window.addEventListener("orientationchange",function(){ setTimeout(onResize,220); });
+if(window.visualViewport) window.visualViewport.addEventListener("resize",onResize);
+document.addEventListener("visibilitychange",function(){
+  if(document.hidden){ persist(); musicStop(0.25); }
+  else if(S.music) musicStart();
+});
+window.addEventListener("beforeunload",persist);
+document.addEventListener("gesturestart",function(e){ e.preventDefault(); });
+document.body.addEventListener("touchmove",function(e){ if(e.touches.length>1) e.preventDefault(); },{passive:false});
+
+/* =====================================================================
+   19. OPPSTART
+   ===================================================================== */
+function boot(){
+  installManifest();
+  applySettings();
+  initSettingsUI();
+  applyI18n();
+  buildSlots();
+  const resumed = S.saveGame && resume();
+  if(!resumed) newGame();
+  else { updateHUD(); setTimeout(function(){ toast(T("t.resumed")); },600); }
+  refreshStats();
+  const kickAudio=function(){
+    actx(); applyVolumes(0.5);
+    if(S.music) musicStart();
+    window.removeEventListener("pointerdown",kickAudio);
+    window.removeEventListener("keydown",kickAudio);
+  };
+  window.addEventListener("pointerdown",kickAudio);
+  window.addEventListener("keydown",kickAudio);
+}
+if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",boot); else boot();
+
+})();
+</script>
+</body>
+</html>
