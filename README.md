@@ -1,8 +1,9 @@
 # Klondike Kabal
 
-Klondike Kabal for mobil og nettleser — utviklet av Rune Johansen.
+Klondike Kabal for mobil og nettleser — utviklet av [Rune Johansen](https://r-j.no).
 
-**Spill her:** https://runej42-stack.github.io/klondike/
+**Spill på nettsiden:** [r-j.no/spill.php](https://r-j.no/spill.php)  
+**GitHub Pages:** [runej42-stack.github.io/klondike](https://runej42-stack.github.io/klondike/)
 
 Alt ligger i én selvstendig HTML-fil. `index.html` er versjonen som publiseres
 (samme spill som `klondike.html`, men med kobling til `manifest.json` og `sw.js`
